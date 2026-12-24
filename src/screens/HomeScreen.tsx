@@ -401,7 +401,7 @@ export function HomeScreen() {
                   <Ionicons
                     name="options-outline"
                     size={21}
-                    color={activeAdvancedCount > 0 ? '#FFFFFF' : colors.text}
+                    color={activeAdvancedCount > 0 ? colors.primaryOnPrimary : colors.text}
                   />
                   {activeAdvancedCount > 0 ? (
                     <View style={[styles.filterBadge, { borderColor: colors.surface }]}>
@@ -499,7 +499,7 @@ export function HomeScreen() {
                       <Text
                         style={[
                           styles.filterPillText,
-                          { color: active ? '#FFFFFF' : colors.textSecondary },
+                          { color: active ? colors.primaryOnPrimary : colors.textSecondary },
                         ]}
                       >
                         {tab.label}
@@ -534,13 +534,13 @@ export function HomeScreen() {
                         <Ionicons
                           name={getCategoryIcon(cat)}
                           size={13}
-                          color={active ? '#FFFFFF' : colors.textSecondary}
+                          color={active ? colors.primaryOnPrimary : colors.textSecondary}
                         />
                       ) : null}
                       <Text
                         style={[
                           styles.catChipText,
-                          { color: active ? '#FFFFFF' : colors.textSecondary },
+                          { color: active ? colors.primaryOnPrimary : colors.textSecondary },
                         ]}
                       >
                         {cat}
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
     width: 180,
     height: 180,
     borderRadius: 90,
-    backgroundColor: 'rgba(147, 197, 253, 0.14)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
   },
   heroSub: {
     fontSize: 11,
-    color: '#DBEAFE',
+    color: '#A1A1AA',
     fontWeight: '500',
     marginTop: 1,
   },
@@ -749,7 +749,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
     borderWidth: 1.5,
-    borderColor: '#0F172A',
+    borderColor: '#09090B',
   },
   bellBadgeText: {
     color: '#FFFFFF',
@@ -819,7 +819,7 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#DBEAFE',
+    color: '#D4D4D8',
     marginTop: 1,
   },
   controlsWrap: {

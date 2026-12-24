@@ -8,11 +8,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SplashScreen } from '../components/SplashScreen';
 import { useAuth } from '../context/AuthContext';
+import { useEngagement } from '../context/EngagementContext';
 import { useOnboarding } from '../context/OnboardingContext';
 import { useTheme } from '../context/ThemeContext';
 import { AuthScreen } from '../screens/AuthScreen';
 import { CreateItemScreen } from '../screens/CreateItemScreen';
 import { EditItemScreen } from '../screens/EditItemScreen';
+import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ItemDetailScreen } from '../screens/ItemDetailScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
@@ -27,6 +29,7 @@ const navigationRef = createNavigationContainerRef<RootStackParamList>();
 function MainTabsNavigator() {
   const insets = useSafeAreaInsets();
   const { colors, gradients } = useTheme();
+  const { savedIds } = useEngagement();
   const bottomPadding = Math.max(insets.bottom, 10);
 
   return (
@@ -63,22 +66,25 @@ function MainTabsNavigator() {
               />
             );
           }
+          if (route.name === 'FavoritesTab') {
+            return (
+              <Ionicons
+                name={focused ? 'heart' : 'heart-outline'}
+                size={size}
+                color={focused ? colors.lost : color}
+              />
+            );
+          }
           if (route.name === 'CreateTab') {
             return (
-              <View style={styles.centerTabWrap}>
-                <LinearGradient
-                  colors={gradients.primaryBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={[
-                    styles.centerFab,
-                    { borderColor: colors.surface, shadowColor: colors.primary },
-                    focused && styles.centerFabFocused,
-                  ]}
-                >
-                  <Ionicons name="add" size={26} color="#FFFFFF" />
-                </LinearGradient>
-              </View>
+              <LinearGradient
+                colors={gradients.primaryBtn}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[styles.inlineCreateIcon, focused && styles.inlineCreateIconFocused]}
+              >
+                <Ionicons name="add" size={20} color="#FFFFFF" />
+              </LinearGradient>
             );
           }
           return (
@@ -92,6 +98,20 @@ function MainTabsNavigator() {
       })}
     >
       <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: 'Keşfet' }} />
+      <Tab.Screen
+        name="FavoritesTab"
+        component={FavoritesScreen}
+        options={{
+          title: 'Favoriler',
+          tabBarBadge: savedIds.length > 0 ? savedIds.length : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: colors.lost,
+            color: '#FFFFFF',
+            fontSize: 10,
+            fontWeight: '800',
+          },
+        }}
+      />
       <Tab.Screen name="CreateTab" component={CreateItemScreen} options={{ title: 'İlan Ver' }} />
       <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profilim' }} />
     </Tab.Navigator>
@@ -177,24 +197,14 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  centerTabWrap: {
-    marginTop: -18,
+  inlineCreateIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  centerFab: {
-    width: 48,
-    height: 48,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.34,
-    shadowRadius: 10,
-    elevation: 6,
-    borderWidth: 3,
-  },
-  centerFabFocused: {
-    transform: [{ scale: 1.06 }],
+  inlineCreateIconFocused: {
+    transform: [{ scale: 1.08 }],
   },
 });

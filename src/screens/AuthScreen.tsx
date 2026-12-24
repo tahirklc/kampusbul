@@ -359,7 +359,7 @@ const styles = StyleSheet.create({
     width: 190,
     height: 190,
     borderRadius: 95,
-    backgroundColor: 'rgba(147, 197, 253, 0.16)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   topBar: {
     flexDirection: 'row',
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   },
   heroSub: {
     fontSize: 13,
-    color: '#DBEAFE',
+    color: '#A1A1AA',
     lineHeight: 20,
   },
   formWrapper: {

@@ -60,7 +60,7 @@ export function NotificationsScreen({ navigation }: Props) {
           style={[styles.loginBtn, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate('Auth', { initialMode: 'login' })}
         >
-          <Text style={styles.loginBtnText}>Giriş Yap</Text>
+          <Text style={[styles.loginBtnText, { color: colors.primaryOnPrimary }]}>Giriş Yap</Text>
         </Pressable>
       </View>
     );
@@ -117,7 +117,14 @@ export function NotificationsScreen({ navigation }: Props) {
                   { backgroundColor: isClaim ? colors.found : colors.primary },
                 ]}
               >
-                <Text style={styles.avatarText}>{getInitials(item.actor_name)}</Text>
+                <Text
+                  style={[
+                    styles.avatarText,
+                    { color: isClaim ? '#FFFFFF' : colors.primaryOnPrimary },
+                  ]}
+                >
+                  {getInitials(item.actor_name)}
+                </Text>
               </View>
 
               <View style={styles.cardBody}>

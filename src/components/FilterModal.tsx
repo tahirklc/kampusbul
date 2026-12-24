@@ -124,12 +124,12 @@ export function FilterModal({
                     <Ionicons
                       name={opt.icon}
                       size={15}
-                      color={selected ? '#FFFFFF' : colors.textSecondary}
+                      color={selected ? colors.primaryOnPrimary : colors.textSecondary}
                     />
                     <Text
                       style={[
                         styles.chipText,
-                        { color: selected ? '#FFFFFF' : colors.textSecondary },
+                        { color: selected ? colors.primaryOnPrimary : colors.textSecondary },
                       ]}
                     >
                       {opt.label}
@@ -157,7 +157,7 @@ export function FilterModal({
                     <Text
                       style={[
                         styles.chipText,
-                        { color: selected ? '#FFFFFF' : colors.textSecondary },
+                        { color: selected ? colors.primaryOnPrimary : colors.textSecondary },
                       ]}
                     >
                       {opt.label}
@@ -186,13 +186,13 @@ export function FilterModal({
                       <Ionicons
                         name={getCategoryIcon(cat)}
                         size={14}
-                        color={selected ? '#FFFFFF' : colors.textSecondary}
+                        color={selected ? colors.primaryOnPrimary : colors.textSecondary}
                       />
                     ) : null}
                     <Text
                       style={[
                         styles.chipText,
-                        { color: selected ? '#FFFFFF' : colors.textSecondary },
+                        { color: selected ? colors.primaryOnPrimary : colors.textSecondary },
                       ]}
                     >
                       {cat}

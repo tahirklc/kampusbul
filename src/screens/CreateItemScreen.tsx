@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   },
   headerSub: {
     fontSize: 12,
-    color: '#DBEAFE',
+    color: '#A1A1AA',
     marginTop: 3,
   },
   gateContainer: {

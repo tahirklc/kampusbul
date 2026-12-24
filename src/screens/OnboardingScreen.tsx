@@ -42,8 +42,8 @@ const SLIDES: OnboardingSlide[] = [
     title: 'Kaybolan Eşyaları\nAnında Keşfet',
     description:
       'Kütüphane, fakülte veya yemekhanede kaybolan ve bulunan tüm eşyaları giriş yapmadan bile canlı akışta incele.',
-    gradient: ['#0B1120', '#1E3A8A', '#2563EB'],
-    accent: '#60A5FA',
+    gradient: ['#050507', '#121216', '#222229'],
+    accent: '#E4E4E7',
     icon: 'compass',
     highlights: [
       { icon: 'flash-outline', text: 'Gerçek zamanlı kampüs ilanları' },
@@ -61,7 +61,7 @@ const SLIDES: OnboardingSlide[] = [
     title: 'Fotoğraf Çek,\nKonumunu İşaretle',
     description:
       'Kamerayla anında eşyanın fotoğrafını çek veya galeriden seç; cihaz GPS konumunu tek dokunuşla ilana ekle.',
-    gradient: ['#04211C', '#065F46', '#10B981'],
+    gradient: ['#060A09', '#111917', '#1C2A25'],
     accent: '#6EE7B7',
     icon: 'camera',
     highlights: [
@@ -71,7 +71,7 @@ const SLIDES: OnboardingSlide[] = [
     previewTitle: 'Mühendislik Fakültesi B Blok',
     previewMeta: 'GPS: 41.02560, 29.01520',
     previewTag: 'GPS Aktif',
-    previewTagBg: '#0EA5E9',
+    previewTagBg: '#10B981',
   },
   {
     id: 'filter',
@@ -80,8 +80,8 @@ const SLIDES: OnboardingSlide[] = [
     title: 'Hızlıca Filtrele,\nGüvenle Teslim Et',
     description:
       'Kategori, durum, fotoğraf ve GPS filtreleriyle aradığını saniyeler içinde bul; hesabınla kendi ilanlarını yönet.',
-    gradient: ['#160D2E', '#3730A3', '#6366F1'],
-    accent: '#A5B4FC',
+    gradient: ['#08070B', '#16141C', '#26222E'],
+    accent: '#D4D4D8',
     icon: 'shield-checkmark',
     highlights: [
       { icon: 'options-outline', text: 'Gelişmiş arama & sıralama' },

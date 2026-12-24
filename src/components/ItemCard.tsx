@@ -100,7 +100,9 @@ export function ItemCard({
           <View style={styles.coverTopRight}>
             {isMine ? (
               <View style={[styles.mineOverlayPill, { backgroundColor: colors.primary }]}>
-                <Text style={styles.mineOverlayText}>İlanım</Text>
+                <Text style={[styles.mineOverlayText, { color: colors.primaryOnPrimary }]}>
+                  İlanım
+                </Text>
               </View>
             ) : null}
             {onToggleSave ? (

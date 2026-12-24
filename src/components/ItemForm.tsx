@@ -433,12 +433,12 @@ export function ItemForm({
                   <Ionicons
                     name={getCategoryIcon(cat)}
                     size={14}
-                    color={selected ? '#FFFFFF' : colors.textSecondary}
+                    color={selected ? colors.primaryOnPrimary : colors.textSecondary}
                   />
                   <Text
                     style={[
                       styles.categoryChipText,
-                      { color: selected ? '#FFFFFF' : colors.textSecondary },
+                      { color: selected ? colors.primaryOnPrimary : colors.textSecondary },
                     ]}
                   >
                     {cat}

@@ -87,7 +87,7 @@ export function ItemDetailScreen({ route, navigation }: Props) {
           style={[styles.backBtn, { backgroundColor: colors.primary }]}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.backBtnText}>Geri Dön</Text>
+          <Text style={[styles.backBtnText, { color: colors.primaryOnPrimary }]}>Geri Dön</Text>
         </Pressable>
       </View>
     );
@@ -501,7 +501,7 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                 style={[styles.contactBtn, { backgroundColor: colors.primary }]}
                 onPress={handleContact}
               >
-                <Ionicons name="chatbubble-ellipses" size={18} color="#FFFFFF" />
+                <Ionicons name="chatbubble-ellipses" size={18} color={colors.primaryOnPrimary} />
               </Pressable>
             </View>
           </View>
@@ -683,9 +683,16 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                   disabled={sendingComment}
                 >
                   {sendingComment ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <ActivityIndicator
+                      size="small"
+                      color={commentKind === 'claim' ? '#FFFFFF' : colors.primaryOnPrimary}
+                    />
                   ) : (
-                    <Ionicons name="send" size={17} color="#FFFFFF" />
+                    <Ionicons
+                      name="send"
+                      size={17}
+                      color={commentKind === 'claim' ? '#FFFFFF' : colors.primaryOnPrimary}
+                    />
                   )}
                 </Pressable>
               </View>
@@ -714,7 +721,10 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                 disabled={busyAction !== null}
               >
                 {busyAction === 'status' ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator
+                    size="small"
+                    color={item.status === 'open' ? '#FFFFFF' : colors.primaryOnPrimary}
+                  />
                 ) : (
                   <Ionicons
                     name={
@@ -723,10 +733,15 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                         : 'refresh-circle-outline'
                     }
                     size={20}
-                    color="#FFFFFF"
+                    color={item.status === 'open' ? '#FFFFFF' : colors.primaryOnPrimary}
                   />
                 )}
-                <Text style={styles.statusActionText}>
+                <Text
+                  style={[
+                    styles.statusActionText,
+                    { color: item.status === 'open' ? '#FFFFFF' : colors.primaryOnPrimary },
+                  ]}
+                >
                   {item.status === 'open'
                     ? 'Teslim Edildi Olarak İşaretle'
                     : 'İlanı Tekrar Aktif Et'}

@@ -68,7 +68,7 @@ export function computeGamification(
       title: 'İlk Adım',
       description: 'İlk kampüs ilanını paylaştın',
       icon: 'rocket',
-      color: '#2563EB',
+      color: '#52525B',
       unlocked: totalCount >= 1,
     },
     {
@@ -76,7 +76,7 @@ export function computeGamification(
       title: 'Keskin Göz',
       description: 'Fotoğraflı ilan oluşturdun',
       icon: 'camera',
-      color: '#0EA5E9',
+      color: '#A1A1AA',
       unlocked: photoCount >= 1,
     },
     {

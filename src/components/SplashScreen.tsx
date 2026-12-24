@@ -145,15 +145,15 @@ export function SplashScreen({ ready, onFinish }: SplashScreenProps) {
 
           <Animated.View style={[styles.pillsRow, { opacity: pillsOpacity }]}>
             <View style={styles.pill}>
-              <Ionicons name="camera-outline" size={14} color="#BFDBFE" />
+              <Ionicons name="camera-outline" size={14} color="#D4D4D8" />
               <Text style={styles.pillText}>Fotoğraflı İlan</Text>
             </View>
             <View style={styles.pill}>
-              <Ionicons name="navigate-outline" size={14} color="#BFDBFE" />
+              <Ionicons name="navigate-outline" size={14} color="#D4D4D8" />
               <Text style={styles.pillText}>GPS Konum</Text>
             </View>
             <View style={styles.pill}>
-              <Ionicons name="flash-outline" size={14} color="#BFDBFE" />
+              <Ionicons name="flash-outline" size={14} color="#D4D4D8" />
               <Text style={styles.pillText}>Anında Paylaş</Text>
             </View>
           </Animated.View>
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 130,
-    backgroundColor: 'rgba(96, 165, 250, 0.16)',
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
   },
   orbBottomLeft: {
     position: 'absolute',
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     width: 280,
     height: 280,
     borderRadius: 140,
-    backgroundColor: 'rgba(99, 102, 241, 0.18)',
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
   },
   centerContent: {
     flex: 1,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   },
   tagline: {
     fontSize: 14,
-    color: '#DBEAFE',
+    color: '#A1A1AA',
     textAlign: 'center',
     lineHeight: 20,
     maxWidth: 280,
@@ -291,11 +291,11 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: RADIUS.full,
-    backgroundColor: '#93C5FD',
+    backgroundColor: '#FFFFFF',
   },
   loadingText: {
     fontSize: 12,
-    color: 'rgba(219, 234, 254, 0.85)',
+    color: 'rgba(212, 212, 216, 0.8)',
     fontWeight: '600',
   },
 });
