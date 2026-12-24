@@ -1,23 +1,52 @@
 {
   "expo": {
-    "name": "kampusbul",
+    "name": "KampüsBul",
     "slug": "kampusbul",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kampusbul.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Kayıp veya bulunan eşyanın fotoğrafını çekmek için kamera erişimi gereklidir.",
+        "NSPhotoLibraryUsageDescription": "Galeriden eşya fotoğrafı seçmek için fotoğraf kitaplığı erişimi gereklidir.",
+        "NSLocationWhenInUseUsageDescription": "Eşyanın kaybolduğu veya bulunduğu kampüs konumunu otomatik eklemek için konum erişimi gereklidir."
+      }
     },
     "android": {
+      "package": "com.kampusbul.app",
+      "versionCode": 2,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1D4ED8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "CAMERA",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
     },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Galeriden eşya fotoğrafı seçmek için fotoğraf erişimi gereklidir.",
+          "cameraPermission": "Kayıp veya bulunan eşyanın fotoğrafını çekmek için kamera erişimi gereklidir."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Eşyanın kaybolduğu veya bulunduğu kampüs konumunu almak için konum erişimi gereklidir."
+        }
+      ],
+      "expo-font"
+    ],
     "web": {
       "favicon": "./assets/favicon.png"
     }
