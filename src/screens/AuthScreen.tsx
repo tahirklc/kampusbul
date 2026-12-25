@@ -11,9 +11,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -26,8 +25,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Auth'>;
 type AuthMode = 'login' | 'register';
 
 export function AuthScreen({ navigation, route }: Props) {
-  const insets = useSafeAreaInsets();
-  const { colors, gradients } = useTheme();
+  const { colors } = useTheme();
   const { signIn, signUp, isConfigured } = useAuth();
 
   const initialMode: AuthMode = route.params?.initialMode ?? 'login';
@@ -83,7 +81,7 @@ export function AuthScreen({ navigation, route }: Props) {
         const result = await signUp(fullName, email, password);
         if (result.needsEmailConfirmation) {
           setInfoMsg(
-            'Kayıt başarılı! E-postanızdaki onay bağlantısına tıklayın veya Supabase Auth ayarlarından "Confirm email" seçeneğini kapatıp giriş yapın.'
+            'Kayıt başarılı. E-postandaki onay bağlantısına tıkla veya Confirm email ayarını kapatıp giriş yap.'
           );
           setMode('login');
         } else {
@@ -98,239 +96,148 @@ export function AuthScreen({ navigation, route }: Props) {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <View style={styles.topBar}>
+          <Pressable
+            style={[styles.closeBtn, { backgroundColor: colors.surface }]}
+            onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
+            hitSlop={10}
+          >
+            <Ionicons name="close" size={20} color={colors.text} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
+            hitSlop={10}
+          >
+            <Text style={[styles.guestLink, { color: colors.textSecondary }]}>
+              Misafir devam et
+            </Text>
+          </Pressable>
+        </View>
+
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Üst Gradyan Başlık */}
-          <LinearGradient
-            colors={gradients.hero}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.hero, { paddingTop: insets.top + 14 }]}
-          >
-            <View style={styles.heroOrb} />
+          <Image source={APP_LOGO} style={styles.logo} resizeMode="cover" />
 
-            <View style={styles.topBar}>
-              <View style={styles.topBrand}>
-                <Image source={APP_LOGO} style={styles.topBrandLogo} resizeMode="cover" />
-                <Text style={styles.topBrandText}>KampüsBul</Text>
-              </View>
-              <Pressable
-                style={styles.closePill}
-                onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
-              >
-                <Ionicons name="close" size={18} color="#FFFFFF" />
-                <Text style={styles.closePillText}>Misafir Devam Et</Text>
-              </Pressable>
-            </View>
+          <Text style={[styles.heading, { color: colors.text }]}>
+            {mode === 'login' ? 'Giriş yap' : 'Hesap oluştur'}
+          </Text>
+          <Text style={[styles.sub, { color: colors.textSecondary }]}>
+            {reason ?? 'İlan paylaşmak, kaydetmek ve yorum yazmak için devam et.'}
+          </Text>
 
-            <View style={styles.heroCopy}>
-              <Text style={styles.heroTitle}>
-                {mode === 'login' ? 'Tekrar Hoş Geldin' : 'KampüsBul’a Katıl'}
-              </Text>
-              <Text style={styles.heroSub}>
-                {reason ??
-                  'İlan paylaşmak, fotoğraf ve GPS eklemek, kendi ilanlarını yönetmek için giriş yap.'}
+          {!isConfigured ? (
+            <View style={[styles.msgBox, { backgroundColor: colors.resolvedSoft }]}>
+              <Text style={[styles.msgText, { color: colors.resolvedText }]}>
+                Supabase .env ayarları eksik.
               </Text>
             </View>
-          </LinearGradient>
+          ) : null}
 
-          <View style={styles.formWrapper}>
-            {!isConfigured ? (
-              <View
-                style={[
-                  styles.configWarning,
-                  { backgroundColor: colors.resolvedSoft, borderColor: colors.resolved },
-                ]}
-              >
-                <Ionicons name="warning" size={20} color={colors.resolvedText} />
-                <Text style={[styles.configWarningText, { color: colors.resolvedText }]}>
-                  Supabase .env ayarları eksik. Lütfen .env dosyasını doldurup yeniden başlatın.
-                </Text>
+          <View style={styles.form}>
+            {mode === 'register' ? (
+              <View style={styles.field}>
+                <Text style={[styles.label, { color: colors.text }]}>Ad Soyad</Text>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.surface, color: colors.text }]}
+                  placeholder="Ahmet Yılmaz"
+                  placeholderTextColor={colors.textMuted}
+                  value={fullName}
+                  onChangeText={setFullName}
+                  autoCapitalize="words"
+                />
               </View>
             ) : null}
 
-            {/* Modern Form Kartı */}
-            <View
-              style={[
-                styles.card,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  shadowColor: colors.shadow,
-                },
-              ]}
-            >
-              <View style={[styles.tabRow, { backgroundColor: colors.surfaceMuted }]}>
-                <Pressable
-                  style={[
-                    styles.tabBtn,
-                    mode === 'login' && [styles.tabBtnActive, { backgroundColor: colors.surface }],
-                  ]}
-                  onPress={() => switchMode('login')}
-                >
-                  <Text
-                    style={[
-                      styles.tabText,
-                      { color: mode === 'login' ? colors.primary : colors.textMuted },
-                    ]}
-                  >
-                    Giriş Yap
-                  </Text>
-                </Pressable>
-                <Pressable
-                  style={[
-                    styles.tabBtn,
-                    mode === 'register' && [
-                      styles.tabBtnActive,
-                      { backgroundColor: colors.surface },
-                    ],
-                  ]}
-                  onPress={() => switchMode('register')}
-                >
-                  <Text
-                    style={[
-                      styles.tabText,
-                      { color: mode === 'register' ? colors.primary : colors.textMuted },
-                    ]}
-                  >
-                    Kayıt Ol
-                  </Text>
-                </Pressable>
-              </View>
-
-              {mode === 'register' ? (
-                <View style={styles.inputGroup}>
-                  <Text style={[styles.label, { color: colors.text }]}>Ad Soyad</Text>
-                  <View
-                    style={[
-                      styles.inputWrap,
-                      { backgroundColor: colors.background, borderColor: colors.border },
-                    ]}
-                  >
-                    <Ionicons name="person-outline" size={18} color={colors.textMuted} />
-                    <TextInput
-                      style={[styles.input, { color: colors.text }]}
-                      placeholder="Örn: Ahmet Yılmaz"
-                      placeholderTextColor={colors.textMuted}
-                      value={fullName}
-                      onChangeText={setFullName}
-                      autoCapitalize="words"
-                    />
-                  </View>
-                </View>
-              ) : null}
-
-              <View style={styles.inputGroup}>
-                <Text style={[styles.label, { color: colors.text }]}>E-posta</Text>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    { backgroundColor: colors.background, borderColor: colors.border },
-                  ]}
-                >
-                  <Ionicons name="mail-outline" size={18} color={colors.textMuted} />
-                  <TextInput
-                    style={[styles.input, { color: colors.text }]}
-                    placeholder="ornek@universite.edu.tr"
-                    placeholderTextColor={colors.textMuted}
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={[styles.label, { color: colors.text }]}>Şifre</Text>
-                <View
-                  style={[
-                    styles.inputWrap,
-                    { backgroundColor: colors.background, borderColor: colors.border },
-                  ]}
-                >
-                  <Ionicons name="lock-closed-outline" size={18} color={colors.textMuted} />
-                  <TextInput
-                    style={[styles.input, { color: colors.text }]}
-                    placeholder="En az 6 karakter"
-                    placeholderTextColor={colors.textMuted}
-                    value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry={!showPassword}
-                    autoCapitalize="none"
-                  />
-                  <Pressable onPress={() => setShowPassword((prev) => !prev)} hitSlop={8}>
-                    <Ionicons
-                      name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                      size={19}
-                      color={colors.textMuted}
-                    />
-                  </Pressable>
-                </View>
-              </View>
-
-              {errorMsg ? (
-                <View style={[styles.errorBox, { backgroundColor: colors.lostSoft }]}>
-                  <Ionicons name="alert-circle" size={18} color={colors.lostText} />
-                  <Text style={[styles.errorText, { color: colors.lostText }]}>{errorMsg}</Text>
-                </View>
-              ) : null}
-
-              {infoMsg ? (
-                <View style={[styles.infoBox, { backgroundColor: colors.foundSoft }]}>
-                  <Ionicons name="checkmark-circle" size={18} color={colors.foundText} />
-                  <Text style={[styles.infoText, { color: colors.foundText }]}>{infoMsg}</Text>
-                </View>
-              ) : null}
-
-              <Pressable
-                style={[styles.submitOuter, submitting && styles.disabledBtn]}
-                onPress={handleSubmit}
-                disabled={submitting}
-              >
-                <LinearGradient
-                  colors={gradients.primaryBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.primaryBtn}
-                >
-                  {submitting ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Ionicons
-                      name={mode === 'login' ? 'log-in-outline' : 'person-add-outline'}
-                      size={20}
-                      color="#FFFFFF"
-                    />
-                  )}
-                  <Text style={styles.primaryBtnText}>
-                    {submitting
-                      ? 'İşleniyor...'
-                      : mode === 'login'
-                        ? 'Giriş Yap'
-                        : 'Hesap Oluştur'}
-                  </Text>
-                </LinearGradient>
-              </Pressable>
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: colors.text }]}>E-posta</Text>
+              <TextInput
+                style={[styles.input, { backgroundColor: colors.surface, color: colors.text }]}
+                placeholder="ornek@universite.edu.tr"
+                placeholderTextColor={colors.textMuted}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
             </View>
 
-            <Text style={[styles.guestNote, { color: colors.textMuted }]}>
-              İlanları incelemek ve aramak için giriş yapman gerekmez; yalnızca yeni ilan
-              eklemek, kaydetmek ve yorum yapmak için oturum gerekir.
-            </Text>
+            <View style={styles.field}>
+              <Text style={[styles.label, { color: colors.text }]}>Şifre</Text>
+              <View style={[styles.passwordWrap, { backgroundColor: colors.surface }]}>
+                <TextInput
+                  style={[styles.passwordInput, { color: colors.text }]}
+                  placeholder="En az 6 karakter"
+                  placeholderTextColor={colors.textMuted}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+                <Pressable onPress={() => setShowPassword((prev) => !prev)} hitSlop={8}>
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={19}
+                    color={colors.textMuted}
+                  />
+                </Pressable>
+              </View>
+            </View>
+
+            {errorMsg ? (
+              <View style={[styles.msgBox, { backgroundColor: colors.lostSoft }]}>
+                <Text style={[styles.msgText, { color: colors.lostText }]}>{errorMsg}</Text>
+              </View>
+            ) : null}
+
+            {infoMsg ? (
+              <View style={[styles.msgBox, { backgroundColor: colors.foundSoft }]}>
+                <Text style={[styles.msgText, { color: colors.foundText }]}>{infoMsg}</Text>
+              </View>
+            ) : null}
+
+            <Pressable
+              style={[
+                styles.submitBtn,
+                { backgroundColor: colors.primary },
+                submitting && styles.disabled,
+              ]}
+              onPress={handleSubmit}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <ActivityIndicator size="small" color={colors.primaryOnPrimary} />
+              ) : (
+                <Text style={[styles.submitText, { color: colors.primaryOnPrimary }]}>
+                  {mode === 'login' ? 'Devam Et' : 'Hesap Oluştur'}
+                </Text>
+              )}
+            </Pressable>
           </View>
+
+          <Pressable
+            style={styles.switchRow}
+            onPress={() => switchMode(mode === 'login' ? 'register' : 'login')}
+          >
+            <Text style={[styles.switchText, { color: colors.textSecondary }]}>
+              {mode === 'login' ? 'Hesabın yok mu? ' : 'Zaten hesabın var mı? '}
+              <Text style={[styles.switchBold, { color: colors.text }]}>
+                {mode === 'login' ? 'Kayıt ol' : 'Giriş yap'}
+              </Text>
+            </Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -341,202 +248,107 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingBottom: 36,
-  },
-  hero: {
-    paddingHorizontal: SPACING.xl,
-    paddingBottom: 56,
-    borderBottomLeftRadius: RADIUS.xxl,
-    borderBottomRightRadius: RADIUS.xxl,
-    overflow: 'hidden',
-  },
-  heroOrb: {
-    position: 'absolute',
-    top: -40,
-    right: -40,
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-  },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 24,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 12,
   },
-  topBrand: {
-    flexDirection: 'row',
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
-    gap: 9,
+    justifyContent: 'center',
   },
-  topBrandLogo: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.35)',
-  },
-  topBrandText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  closePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: RADIUS.full,
-  },
-  closePillText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  heroCopy: {
-    gap: 6,
-  },
-  heroTitle: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: -0.5,
-  },
-  heroSub: {
+  guestLink: {
     fontSize: 13,
-    color: '#A1A1AA',
-    lineHeight: 20,
-  },
-  formWrapper: {
-    paddingHorizontal: SPACING.xl,
-    marginTop: -32,
-  },
-  configWarning: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-  },
-  configWarningText: {
-    flex: 1,
-    fontSize: 12,
     fontWeight: '600',
   },
-  card: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING.xl,
-    borderWidth: 1,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    elevation: 6,
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: SPACING.xl,
+    paddingTop: 20,
+    paddingBottom: 36,
   },
-  tabRow: {
-    flexDirection: 'row',
-    borderRadius: RADIUS.md,
-    padding: 4,
-    marginBottom: SPACING.lg,
+  logo: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    marginBottom: 22,
   },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: RADIUS.sm,
-    alignItems: 'center',
+  heading: {
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.7,
   },
-  tabBtnActive: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.07,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  tabText: {
+  sub: {
     fontSize: 14,
-    fontWeight: '700',
+    lineHeight: 20,
+    marginTop: 6,
+    marginBottom: 26,
   },
-  inputGroup: {
-    marginBottom: SPACING.md,
+  form: {
+    gap: 16,
+  },
+  field: {
+    gap: 7,
   },
   label: {
     fontSize: 13,
     fontWeight: '700',
-    marginBottom: 6,
-  },
-  inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: 13,
   },
   input: {
-    flex: 1,
-    paddingVertical: 13,
-    fontSize: 14,
+    height: 48,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: 14,
+    fontSize: 15,
   },
-  errorBox: {
+  passwordWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    padding: SPACING.md,
+    height: 48,
     borderRadius: RADIUS.md,
-    marginTop: SPACING.xs,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 17,
-  },
-  infoBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingHorizontal: 14,
     gap: 8,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    marginTop: SPACING.xs,
   },
-  infoText: {
+  passwordInput: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 15,
+  },
+  msgBox: {
+    padding: 12,
+    borderRadius: RADIUS.md,
+  },
+  msgText: {
+    fontSize: 13,
     fontWeight: '600',
-    lineHeight: 17,
+    lineHeight: 18,
   },
-  submitOuter: {
-    marginTop: SPACING.lg,
-  },
-  primaryBtn: {
-    flexDirection: 'row',
+  submitBtn: {
+    marginTop: 8,
+    height: 52,
+    borderRadius: RADIUS.full,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 15,
-    borderRadius: RADIUS.md,
   },
-  primaryBtnText: {
-    color: '#FFFFFF',
+  submitText: {
     fontSize: 15,
+    fontWeight: '700',
+  },
+  disabled: {
+    opacity: 0.55,
+  },
+  switchRow: {
+    marginTop: 26,
+    alignItems: 'center',
+  },
+  switchText: {
+    fontSize: 14,
+  },
+  switchBold: {
     fontWeight: '800',
-  },
-  disabledBtn: {
-    opacity: 0.65,
-  },
-  guestNote: {
-    marginTop: SPACING.lg,
-    fontSize: 12,
-    textAlign: 'center',
-    lineHeight: 18,
-    paddingHorizontal: SPACING.sm,
+    textDecorationLine: 'underline',
   },
 });

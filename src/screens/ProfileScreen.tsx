@@ -11,12 +11,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { ItemCard } from '../components/ItemCard';
 import { useAuth } from '../context/AuthContext';
@@ -38,9 +37,8 @@ type ProfileSection = 'mine' | 'saved' | 'badges';
 type MyItemsFilter = 'all' | 'open' | 'resolved';
 
 export function ProfileScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<ProfileNavProp>();
-  const { colors, gradients, isDark, toggleTheme } = useTheme();
+  const { colors, isDark, toggleTheme } = useTheme();
   const { user, displayName, signOut, updateFullName } = useAuth();
   const { items, refreshing, refreshItems } = useItems();
   const { savedIds, isSaved, toggleSave } = useEngagement();
@@ -117,138 +115,87 @@ export function ProfileScreen() {
     ]);
   };
 
-  // MİSAFİR PROFİL GÖRÜNÜMÜ
+  // MİSAFİR PROFİL
   if (!user) {
     return (
-      <View style={[styles.root, { backgroundColor: colors.background }]}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.guestScroll}>
-          <LinearGradient
-            colors={gradients.profile}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={[styles.hero, { paddingTop: insets.top + 16 }]}
-          >
-            <View style={styles.heroOrb} />
-            <View style={styles.profileTopBar}>
-              <Text style={styles.profileScreenLabel}>Profilim</Text>
-              <Pressable style={styles.logoutPill} onPress={toggleTheme}>
-                <Ionicons
-                  name={isDark ? 'sunny' : 'moon'}
-                  size={15}
-                  color={isDark ? '#FDE047' : '#FFFFFF'}
-                />
-                <Text style={styles.logoutPillText}>{isDark ? 'Açık' : 'Koyu'}</Text>
-              </Pressable>
-            </View>
+      <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
+        <ScrollView contentContainerStyle={styles.guestContent} showsVerticalScrollIndicator={false}>
+          <Text style={[styles.pageTitle, { color: colors.text }]}>Profil</Text>
 
-            <View style={styles.guestAvatar}>
-              <Ionicons name="person-outline" size={34} color="#FFFFFF" />
-            </View>
-            <Text style={styles.heroName}>Misafir Kullanıcı</Text>
-            <Text style={styles.heroEmail}>
-              İlan eklemek, favori kaydetmek ve rozet kazanmak için giriş yap
+          <View style={styles.guestHero}>
+            <Text style={[styles.guestHeadline, { color: colors.text }]}>
+              Hesabına giriş yap
             </Text>
-          </LinearGradient>
-
-          <View style={styles.guestBody}>
-            <View
-              style={[
-                styles.guestCtaCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  shadowColor: colors.shadow,
-                },
-              ]}
-            >
-              <Text style={[styles.guestCardTitle, { color: colors.text }]}>
-                Hesabınla Devam Et
-              </Text>
-              <Text style={[styles.guestCardSub, { color: colors.textSecondary }]}>
-                KampüsBul hesabınla fotoğraf ve GPS'li ilan paylaş, ilanlara yorum yap, favorilerini
-                kaydet ve kampüs katkı rozetleri kazan.
-              </Text>
-
-              <Pressable
-                style={styles.fullWidth}
-                onPress={() =>
-                  navigation.navigate('Auth', {
-                    initialMode: 'login',
-                    redirectToTab: 'ProfileTab',
-                  })
-                }
-              >
-                <LinearGradient
-                  colors={gradients.primaryBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.primaryBtn}
-                >
-                  <Ionicons name="log-in-outline" size={20} color="#FFFFFF" />
-                  <Text style={styles.primaryBtnText}>Giriş Yap</Text>
-                </LinearGradient>
-              </Pressable>
-
-              <Pressable
-                style={[styles.secondaryBtn, { backgroundColor: colors.primarySoft }]}
-                onPress={() =>
-                  navigation.navigate('Auth', {
-                    initialMode: 'register',
-                    redirectToTab: 'ProfileTab',
-                  })
-                }
-              >
-                <Ionicons name="person-add-outline" size={18} color={colors.primaryDark} />
-                <Text style={[styles.secondaryBtnText, { color: colors.primaryDark }]}>
-                  Yeni Hesap Oluştur
-                </Text>
-              </Pressable>
-            </View>
+            <Text style={[styles.guestSub, { color: colors.textSecondary }]}>
+              İlan yayınla, favorilerini senkronize et, yorum yap ve kampüs rozetlerini topla.
+            </Text>
 
             <Pressable
-              style={[
-                styles.settingRow,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
+              style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+              onPress={() =>
+                navigation.navigate('Auth', {
+                  initialMode: 'login',
+                  redirectToTab: 'ProfileTab',
+                })
+              }
+            >
+              <Text style={[styles.primaryBtnText, { color: colors.primaryOnPrimary }]}>
+                Giriş Yap
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.secondaryBtn, { borderColor: colors.border }]}
+              onPress={() =>
+                navigation.navigate('Auth', {
+                  initialMode: 'register',
+                  redirectToTab: 'ProfileTab',
+                })
+              }
+            >
+              <Text style={[styles.secondaryBtnText, { color: colors.text }]}>Hesap Oluştur</Text>
+            </Pressable>
+          </View>
+
+          <View style={[styles.menuGroup, { borderTopColor: colors.borderLight }]}>
+            <Pressable
+              style={[styles.menuRow, { borderBottomColor: colors.borderLight }]}
               onPress={toggleTheme}
             >
               <Ionicons
                 name={isDark ? 'sunny-outline' : 'moon-outline'}
-                size={19}
-                color={colors.primary}
+                size={20}
+                color={colors.text}
               />
-              <Text style={[styles.settingRowText, { color: colors.text }]}>
-                {isDark ? 'Aydınlık Moda Geç' : 'Karanlık Moda Geç'}
+              <Text style={[styles.menuLabel, { color: colors.text }]}>
+                {isDark ? 'Aydınlık tema' : 'Karanlık tema'}
               </Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
 
             <Pressable
-              style={[
-                styles.settingRow,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
+              style={[styles.menuRow, { borderBottomColor: colors.borderLight }]}
               onPress={replayOnboarding}
             >
-              <Ionicons name="sparkles-outline" size={19} color={colors.primary} />
-              <Text style={[styles.settingRowText, { color: colors.text }]}>
-                Tanıtım Ekranlarını Tekrar İzle
-              </Text>
-              <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+              <Ionicons name="sparkles-outline" size={20} color={colors.text} />
+              <Text style={[styles.menuLabel, { color: colors.text }]}>Tanıtımı tekrar izle</Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
           </View>
         </ScrollView>
-      </View>
+      </SafeAreaView>
     );
   }
 
-  const displayedItems = activeSection === 'mine' ? filteredMyItems : activeSection === 'saved' ? savedItems : [];
+  const displayedItems =
+    activeSection === 'mine' ? filteredMyItems : activeSection === 'saved' ? savedItems : [];
 
-  // GİRİŞ YAPMIŞ PROFİL GÖRÜNÜMÜ
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
       <FlatList
         data={displayedItems}
+        numColumns={2}
+        columnWrapperStyle={styles.gridRow}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -262,293 +209,258 @@ export function ProfileScreen() {
         }
         ListHeaderComponent={
           <View>
-            <LinearGradient
-              colors={gradients.profile}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.hero, { paddingTop: insets.top + 16 }]}
-            >
-              <View style={styles.heroOrb} />
-
-              <View style={styles.profileTopBar}>
-                <Text style={styles.profileScreenLabel}>Profilim</Text>
-                <View style={styles.topBarActions}>
-                  <Pressable style={styles.logoutPill} onPress={toggleTheme}>
-                    <Ionicons
-                      name={isDark ? 'sunny' : 'moon'}
-                      size={15}
-                      color={isDark ? '#FDE047' : '#FFFFFF'}
-                    />
-                  </Pressable>
-                  <Pressable style={styles.logoutPill} onPress={replayOnboarding}>
-                    <Ionicons name="sparkles-outline" size={15} color="#FFFFFF" />
-                    <Text style={styles.logoutPillText}>Tanıtım</Text>
-                  </Pressable>
-                  <Pressable style={styles.logoutPill} onPress={handleSignOut}>
-                    <Ionicons name="log-out-outline" size={16} color="#FFFFFF" />
-                    <Text style={styles.logoutPillText}>Çıkış</Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{getInitials(displayName)}</Text>
-              </View>
-
-              {editingName ? (
-                <View style={styles.editNameRow}>
-                  <TextInput
-                    style={styles.nameInput}
-                    value={draftName}
-                    onChangeText={setDraftName}
-                    placeholder="Ad Soyad"
-                    placeholderTextColor="rgba(255,255,255,0.6)"
-                    autoFocus
+            {/* Sade Üst Bar */}
+            <View style={styles.topRow}>
+              <Text style={[styles.pageTitle, { color: colors.text }]}>Profil</Text>
+              <View style={styles.topActions}>
+                <Pressable
+                  style={[styles.iconBtn, { backgroundColor: colors.surface }]}
+                  onPress={toggleTheme}
+                  hitSlop={6}
+                >
+                  <Ionicons
+                    name={isDark ? 'sunny-outline' : 'moon-outline'}
+                    size={18}
+                    color={colors.text}
                   />
-                  <Pressable
-                    style={styles.iconSaveBtn}
-                    onPress={handleSaveName}
-                    disabled={savingName}
-                  >
-                    {savingName ? (
-                      <ActivityIndicator size="small" color="#FFFFFF" />
-                    ) : (
-                      <Ionicons name="checkmark" size={18} color="#FFFFFF" />
-                    )}
-                  </Pressable>
-                  <Pressable
-                    style={styles.iconCancelBtn}
-                    onPress={() => {
-                      setDraftName(displayName);
-                      setEditingName(false);
-                    }}
-                  >
-                    <Ionicons name="close" size={18} color="#FFFFFF" />
-                  </Pressable>
-                </View>
-              ) : (
-                <View style={styles.nameRow}>
-                  <Text style={styles.heroName} numberOfLines={1}>
-                    {displayName}
-                  </Text>
-                  <Pressable
-                    style={styles.editPencilBtn}
-                    onPress={() => {
-                      setDraftName(displayName);
-                      setEditingName(true);
-                    }}
-                    hitSlop={8}
-                  >
-                    <Ionicons name="pencil" size={14} color="#FFFFFF" />
-                  </Pressable>
-                </View>
-              )}
+                </Pressable>
+                <Pressable
+                  style={[styles.iconBtn, { backgroundColor: colors.surface }]}
+                  onPress={replayOnboarding}
+                  hitSlop={6}
+                >
+                  <Ionicons name="sparkles-outline" size={18} color={colors.text} />
+                </Pressable>
+                <Pressable
+                  style={[styles.iconBtn, { backgroundColor: colors.surface }]}
+                  onPress={handleSignOut}
+                  hitSlop={6}
+                >
+                  <Ionicons name="log-out-outline" size={18} color={colors.lost} />
+                </Pressable>
+              </View>
+            </View>
 
-              <Text style={styles.heroEmail} numberOfLines={1}>
-                {user.email}
-              </Text>
-
-              {/* Seviye Rozeti */}
-              <View style={styles.levelBadge}>
-                <Ionicons name="trophy" size={13} color="#FDE047" />
-                <Text style={styles.levelBadgeText}>
-                  {gamification.levelTitle} • {gamification.points} Puan
+            {/* Kullanıcı Kimlik Satırı (Papara / Instagram Profil Stili) */}
+            <View style={styles.identityRow}>
+              <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.avatarText, { color: colors.primaryOnPrimary }]}>
+                  {getInitials(displayName)}
                 </Text>
               </View>
-            </LinearGradient>
 
-            {/* Yüzen İstatistik Kartı */}
-            <View style={styles.floatingSection}>
-              <View
-                style={[
-                  styles.statsCard,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                    shadowColor: colors.shadow,
-                  },
-                ]}
-              >
-                <View style={styles.statBox}>
-                  <Text style={[styles.statValue, { color: colors.text }]}>{myItems.length}</Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>İlanım</Text>
-                </View>
-                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-                <View style={styles.statBox}>
-                  <Text style={[styles.statValue, { color: colors.lost }]}>
-                    {savedItems.length}
-                  </Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Kayıtlı</Text>
-                </View>
-                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-                <View style={styles.statBox}>
-                  <Text style={[styles.statValue, { color: colors.foundText }]}>
-                    {myResolvedCount}
-                  </Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Teslim</Text>
-                </View>
-                <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
-                <View style={styles.statBox}>
-                  <Text style={[styles.statValue, { color: colors.resolvedText }]}>
-                    {gamification.unlockedCount}/6
-                  </Text>
-                  <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Rozet</Text>
-                </View>
+              <View style={styles.identityInfo}>
+                {editingName ? (
+                  <View style={styles.editRow}>
+                    <TextInput
+                      style={[
+                        styles.nameInput,
+                        { backgroundColor: colors.surface, color: colors.text },
+                      ]}
+                      value={draftName}
+                      onChangeText={setDraftName}
+                      autoFocus
+                    />
+                    <Pressable
+                      style={[styles.smallBtn, { backgroundColor: colors.primary }]}
+                      onPress={handleSaveName}
+                      disabled={savingName}
+                    >
+                      {savingName ? (
+                        <ActivityIndicator size="small" color={colors.primaryOnPrimary} />
+                      ) : (
+                        <Ionicons name="checkmark" size={16} color={colors.primaryOnPrimary} />
+                      )}
+                    </Pressable>
+                    <Pressable
+                      style={[styles.smallBtn, { backgroundColor: colors.surface }]}
+                      onPress={() => {
+                        setDraftName(displayName);
+                        setEditingName(false);
+                      }}
+                    >
+                      <Ionicons name="close" size={16} color={colors.text} />
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View style={styles.nameRow}>
+                    <Text style={[styles.displayName, { color: colors.text }]} numberOfLines={1}>
+                      {displayName}
+                    </Text>
+                    <Pressable
+                      onPress={() => {
+                        setDraftName(displayName);
+                        setEditingName(true);
+                      }}
+                      hitSlop={8}
+                    >
+                      <Ionicons name="pencil-outline" size={16} color={colors.textMuted} />
+                    </Pressable>
+                  </View>
+                )}
+
+                <Text style={[styles.emailText, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {user.email}
+                </Text>
+                <Text style={[styles.levelText, { color: colors.textMuted }]}>
+                  {gamification.levelTitle} · {gamification.points} puan
+                </Text>
               </View>
+            </View>
 
-              {/* Ana Sekmeler: İlanlarım | Kaydedilenler | Rozetlerim */}
-              <View style={[styles.sectionTabs, { backgroundColor: colors.surfaceMuted }]}>
+            {/* Papara Çizgisinde İnce 4 Sütunlu Metrik Şeridi */}
+            <View
+              style={[
+                styles.metricsRow,
+                { borderTopColor: colors.borderLight, borderBottomColor: colors.borderLight },
+              ]}
+            >
+              <View style={styles.metricCell}>
+                <Text style={[styles.metricVal, { color: colors.text }]}>{myItems.length}</Text>
+                <Text style={[styles.metricLbl, { color: colors.textMuted }]}>İlan</Text>
+              </View>
+              <View style={[styles.metricDiv, { backgroundColor: colors.borderLight }]} />
+              <View style={styles.metricCell}>
+                <Text style={[styles.metricVal, { color: colors.text }]}>{savedItems.length}</Text>
+                <Text style={[styles.metricLbl, { color: colors.textMuted }]}>Kayıtlı</Text>
+              </View>
+              <View style={[styles.metricDiv, { backgroundColor: colors.borderLight }]} />
+              <View style={styles.metricCell}>
+                <Text style={[styles.metricVal, { color: colors.text }]}>{myResolvedCount}</Text>
+                <Text style={[styles.metricLbl, { color: colors.textMuted }]}>Teslim</Text>
+              </View>
+              <View style={[styles.metricDiv, { backgroundColor: colors.borderLight }]} />
+              <View style={styles.metricCell}>
+                <Text style={[styles.metricVal, { color: colors.text }]}>
+                  {gamification.unlockedCount}/6
+                </Text>
+                <Text style={[styles.metricLbl, { color: colors.textMuted }]}>Rozet</Text>
+              </View>
+            </View>
+
+            {/* Alt Çizgili Sekmeler */}
+            <View style={[styles.tabBar, { borderBottomColor: colors.borderLight }]}>
+              {(
+                [
+                  { key: 'mine', label: 'İlanlarım' },
+                  { key: 'saved', label: 'Kaydedilenler' },
+                  { key: 'badges', label: 'Rozetler' },
+                ] as { key: ProfileSection; label: string }[]
+              ).map((tab) => {
+                const active = activeSection === tab.key;
+                return (
+                  <Pressable
+                    key={tab.key}
+                    style={[styles.tabItem, active && { borderBottomColor: colors.primary }]}
+                    onPress={() => setActiveSection(tab.key)}
+                  >
+                    <Text
+                      style={[
+                        styles.tabText,
+                        { color: active ? colors.text : colors.textMuted },
+                        active && styles.tabTextActive,
+                      ]}
+                    >
+                      {tab.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {activeSection === 'mine' ? (
+              <View style={styles.subFilterRow}>
                 {(
                   [
-                    { key: 'mine', label: `İlanlarım (${myItems.length})`, icon: 'list-outline' },
-                    {
-                      key: 'saved',
-                      label: `Kayıtlı (${savedItems.length})`,
-                      icon: 'heart-outline',
-                    },
-                    {
-                      key: 'badges',
-                      label: `Rozetler`,
-                      icon: 'trophy-outline',
-                    },
-                  ] as {
-                    key: ProfileSection;
-                    label: string;
-                    icon: keyof typeof Ionicons.glyphMap;
-                  }[]
-                ).map((tab) => {
-                  const active = activeSection === tab.key;
+                    { key: 'all', label: `Tümü (${myItems.length})` },
+                    { key: 'open', label: `Aktif (${myOpenCount})` },
+                    { key: 'resolved', label: `Teslim (${myResolvedCount})` },
+                  ] as { key: MyItemsFilter; label: string }[]
+                ).map((f) => {
+                  const active = myFilter === f.key;
                   return (
                     <Pressable
-                      key={tab.key}
+                      key={f.key}
                       style={[
-                        styles.sectionTabBtn,
-                        active && { backgroundColor: colors.surface },
+                        styles.subPill,
+                        {
+                          backgroundColor: active ? colors.primary : colors.surface,
+                        },
                       ]}
-                      onPress={() => setActiveSection(tab.key)}
+                      onPress={() => setMyFilter(f.key)}
                     >
-                      <Ionicons
-                        name={tab.icon}
-                        size={14}
-                        color={active ? colors.primary : colors.textSecondary}
-                      />
                       <Text
                         style={[
-                          styles.sectionTabText,
-                          { color: active ? colors.primary : colors.textSecondary },
+                          styles.subPillText,
+                          { color: active ? colors.primaryOnPrimary : colors.textSecondary },
                         ]}
                       >
-                        {tab.label}
+                        {f.label}
                       </Text>
                     </Pressable>
                   );
                 })}
               </View>
+            ) : null}
 
-              {/* İlanlarım alt filtresi */}
-              {activeSection === 'mine' ? (
-                <View style={styles.myFilterRow}>
-                  {(
-                    [
-                      { key: 'all', label: `Tümü (${myItems.length})` },
-                      { key: 'open', label: `Aktif (${myOpenCount})` },
-                      { key: 'resolved', label: `Teslim (${myResolvedCount})` },
-                    ] as { key: MyItemsFilter; label: string }[]
-                  ).map((tab) => {
-                    const active = myFilter === tab.key;
-                    return (
-                      <Pressable
-                        key={tab.key}
-                        style={[
-                          styles.myFilterPill,
-                          { backgroundColor: colors.surface, borderColor: colors.border },
-                          active && {
-                            backgroundColor: colors.primary,
-                            borderColor: colors.primary,
-                          },
-                        ]}
-                        onPress={() => setMyFilter(tab.key)}
-                      >
-                        <Text
-                          style={[
-                            styles.myFilterText,
-                            { color: active ? colors.primaryOnPrimary : colors.textSecondary },
-                          ]}
-                        >
-                          {tab.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ) : null}
-
-              {/* Rozetler & Katkı Puanı Görünümü */}
-              {activeSection === 'badges' ? (
-                <View style={styles.badgesSection}>
-                  <View
-                    style={[
-                      styles.scoreCard,
-                      { backgroundColor: colors.surface, borderColor: colors.border },
-                    ]}
-                  >
-                    <View style={styles.scoreHeader}>
-                      <View>
-                        <Text style={[styles.scoreTitle, { color: colors.text }]}>
-                          {gamification.levelTitle}
-                        </Text>
-                        <Text style={[styles.scoreSub, { color: colors.textSecondary }]}>
-                          Sonraki seviye için hedef: {gamification.nextLevelPoints} puan
-                        </Text>
-                      </View>
-                      <View style={[styles.pointsPill, { backgroundColor: colors.primarySoft }]}>
-                        <Text style={[styles.pointsPillText, { color: colors.primaryDark }]}>
-                          {gamification.points} Puan
-                        </Text>
-                      </View>
+            {activeSection === 'badges' ? (
+              <View style={styles.badgesWrap}>
+                <View style={[styles.scoreBox, { backgroundColor: colors.surface }]}>
+                  <View style={styles.scoreTop}>
+                    <View>
+                      <Text style={[styles.scoreTitle, { color: colors.text }]}>
+                        {gamification.levelTitle}
+                      </Text>
+                      <Text style={[styles.scoreSub, { color: colors.textMuted }]}>
+                        Sonraki seviye: {gamification.nextLevelPoints} puan
+                      </Text>
                     </View>
-                    <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
-                      <LinearGradient
-                        colors={gradients.primaryBtn}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 0 }}
-                        style={[
-                          styles.progressFill,
-                          { width: `${Math.max(gamification.progress * 100, 6)}%` },
-                        ]}
-                      />
-                    </View>
+                    <Text style={[styles.scoreNum, { color: colors.text }]}>
+                      {gamification.points}
+                    </Text>
                   </View>
+                  <View style={[styles.barTrack, { backgroundColor: colors.border }]}>
+                    <View
+                      style={[
+                        styles.barFill,
+                        {
+                          backgroundColor: colors.primary,
+                          width: `${Math.max(gamification.progress * 100, 6)}%`,
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
 
-                  <View style={styles.badgeGrid}>
-                    {gamification.badges.map((badge) => (
+                <View style={[styles.badgeList, { borderTopColor: colors.borderLight }]}>
+                  {gamification.badges.map((badge) => (
+                    <View
+                      key={badge.id}
+                      style={[
+                        styles.badgeRow,
+                        {
+                          borderBottomColor: colors.borderLight,
+                          opacity: badge.unlocked ? 1 : 0.45,
+                        },
+                      ]}
+                    >
                       <View
-                        key={badge.id}
                         style={[
-                          styles.badgeCard,
+                          styles.badgeIcon,
                           {
-                            backgroundColor: colors.surface,
-                            borderColor: badge.unlocked ? badge.color : colors.border,
-                            opacity: badge.unlocked ? 1 : 0.55,
+                            backgroundColor: badge.unlocked
+                              ? colors.primary
+                              : colors.surface,
                           },
                         ]}
                       >
-                        <View
-                          style={[
-                            styles.badgeIconCircle,
-                            {
-                              backgroundColor: badge.unlocked
-                                ? `${badge.color}22`
-                                : colors.surfaceMuted,
-                            },
-                          ]}
-                        >
-                          <Ionicons
-                            name={badge.unlocked ? badge.icon : 'lock-closed-outline'}
-                            size={24}
-                            color={badge.unlocked ? badge.color : colors.textMuted}
-                          />
-                        </View>
+                        <Ionicons
+                          name={badge.unlocked ? badge.icon : 'lock-closed-outline'}
+                          size={18}
+                          color={badge.unlocked ? colors.primaryOnPrimary : colors.textMuted}
+                        />
+                      </View>
+                      <View style={styles.badgeCopy}>
                         <Text style={[styles.badgeTitle, { color: colors.text }]}>
                           {badge.title}
                         </Text>
@@ -556,17 +468,21 @@ export function ProfileScreen() {
                           {badge.description}
                         </Text>
                       </View>
-                    ))}
-                  </View>
+                      {badge.unlocked ? (
+                        <Ionicons name="checkmark-circle" size={20} color={colors.found} />
+                      ) : null}
+                    </View>
+                  ))}
                 </View>
-              ) : null}
-            </View>
+              </View>
+            ) : null}
           </View>
         }
         renderItem={({ item }) => (
-          <View style={styles.cardPad}>
+          <View style={styles.gridCol}>
             <ItemCard
               item={item}
+              variant="grid"
               isMine={item.user_id === user.id}
               saved={isSaved(item.id)}
               onToggleSave={() => toggleSave(item.id).catch(() => {})}
@@ -576,60 +492,30 @@ export function ProfileScreen() {
         )}
         ListEmptyComponent={
           activeSection === 'badges' ? undefined : (
-            <View style={styles.emptyWrap}>
-              <View
-                style={[
-                  styles.emptyBox,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
+            <View style={styles.emptyBox}>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                {activeSection === 'saved' ? 'Kaydedilen ilan yok' : 'Henüz ilanın yok'}
+              </Text>
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                {activeSection === 'saved'
+                  ? 'Beğendiğin ilanları kalp simgesiyle kaydet.'
+                  : 'Kampüsteki ilk ilanını hemen oluştur.'}
+              </Text>
+              <Pressable
+                style={[styles.emptyBtn, { backgroundColor: colors.primary }]}
+                onPress={() =>
+                  navigation.navigate(activeSection === 'saved' ? 'HomeTab' : 'CreateTab')
+                }
               >
-                <View style={[styles.emptyIconCircle, { backgroundColor: colors.primarySoft }]}>
-                  <Ionicons
-                    name={activeSection === 'saved' ? 'heart-outline' : 'folder-open-outline'}
-                    size={32}
-                    color={colors.primaryDark}
-                  />
-                </View>
-                <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                  {activeSection === 'saved'
-                    ? 'Henüz kaydettiğin ilan yok'
-                    : myItems.length === 0
-                      ? 'Henüz ilan eklemedin'
-                      : 'Bu filtrede ilan yok'}
+                <Text style={[styles.emptyBtnText, { color: colors.primaryOnPrimary }]}>
+                  {activeSection === 'saved' ? 'Keşfete Git' : 'İlan Oluştur'}
                 </Text>
-                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  {activeSection === 'saved'
-                    ? 'Keşfet ekranında ilgilendiğin ilanların kalp ikonuna basarak takibe alabilirsin.'
-                    : 'Kampüste kaybettiğin veya bulduğun bir eşyayı fotoğraf ve konumla hemen paylaş.'}
-                </Text>
-                <Pressable
-                  style={styles.createBtnWrap}
-                  onPress={() =>
-                    navigation.navigate(activeSection === 'saved' ? 'HomeTab' : 'CreateTab')
-                  }
-                >
-                  <LinearGradient
-                    colors={gradients.primaryBtn}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={styles.createBtn}
-                  >
-                    <Ionicons
-                      name={activeSection === 'saved' ? 'compass-outline' : 'add-circle-outline'}
-                      size={18}
-                      color="#FFFFFF"
-                    />
-                    <Text style={styles.createBtnText}>
-                      {activeSection === 'saved' ? 'İlanları Keşfet' : 'Yeni İlan Oluştur'}
-                    </Text>
-                  </LinearGradient>
-                </Pressable>
-              </View>
+              </Pressable>
             </View>
           )
         }
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -638,423 +524,298 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
+    paddingHorizontal: SPACING.lg,
     paddingBottom: 32,
   },
-  guestScroll: {
-    flexGrow: 1,
-    paddingBottom: 36,
+  guestContent: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 10,
+    paddingBottom: 40,
   },
-  hero: {
-    paddingHorizontal: SPACING.xl,
-    paddingBottom: 46,
-    borderBottomLeftRadius: RADIUS.xxl,
-    borderBottomRightRadius: RADIUS.xxl,
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  heroOrb: {
-    position: 'absolute',
-    top: -40,
-    left: -50,
-    width: 190,
-    height: 190,
-    borderRadius: 95,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-  },
-  profileTopBar: {
-    width: '100%',
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 14,
+    paddingTop: 10,
+    paddingBottom: 16,
   },
-  topBarActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  profileScreenLabel: {
-    color: '#FFFFFF',
-    fontSize: 18,
+  pageTitle: {
+    fontSize: 26,
     fontWeight: '800',
+    letterSpacing: -0.7,
   },
-  logoutPill: {
+  topActions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    borderRadius: RADIUS.full,
+    gap: 8,
   },
-  logoutPillText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  guestAvatar: {
-    width: 78,
-    height: 78,
-    borderRadius: 28,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.34)',
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
   },
-  avatar: {
-    width: 74,
-    height: 74,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  guestHero: {
+    paddingVertical: 28,
+    gap: 10,
+  },
+  guestHeadline: {
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  guestSub: {
+    fontSize: 14,
+    lineHeight: 21,
     marginBottom: 10,
   },
+  primaryBtn: {
+    height: 48,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  secondaryBtn: {
+    height: 48,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  menuGroup: {
+    marginTop: 12,
+    borderTopWidth: 1,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  menuLabel: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  identityRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginBottom: 20,
+  },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatarText: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '800',
+  },
+  identityInfo: {
+    flex: 1,
+    gap: 2,
   },
   nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  heroName: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#FFFFFF',
+  displayName: {
+    fontSize: 19,
+    fontWeight: '800',
     letterSpacing: -0.3,
+    flexShrink: 1,
   },
-  editPencilBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  editNameRow: {
+  editRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    width: '88%',
     marginBottom: 4,
   },
   nameInput: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.45)',
-    borderRadius: RADIUS.md,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    fontSize: 15,
-    color: '#FFFFFF',
-    fontWeight: '700',
-  },
-  iconSaveBtn: {
-    width: 36,
     height: 36,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#10B981',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconCancelBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: RADIUS.md,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroEmail: {
-    fontSize: 13,
-    color: '#A1A1AA',
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  levelBadge: {
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.26)',
-    paddingHorizontal: 13,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-  levelBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  guestBody: {
-    paddingHorizontal: SPACING.xl,
-    marginTop: -28,
-    gap: SPACING.md,
-  },
-  guestCtaCard: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING.xl,
-    borderWidth: 1,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
-    shadowRadius: 16,
-    elevation: 5,
-    alignItems: 'center',
-  },
-  guestCardTitle: {
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  guestCardSub: {
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 6,
-    marginBottom: SPACING.lg,
-  },
-  fullWidth: {
-    width: '100%',
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
-  },
-  primaryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  secondaryBtn: {
-    width: '100%',
-    marginTop: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: RADIUS.md,
-  },
-  secondaryBtnText: {
+    borderRadius: RADIUS.sm,
+    paddingHorizontal: 10,
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '600',
   },
-  settingRow: {
-    flexDirection: 'row',
+  smallBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: RADIUS.sm,
     alignItems: 'center',
-    gap: 10,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: 14,
+    justifyContent: 'center',
   },
-  settingRowText: {
-    flex: 1,
+  emailText: {
     fontSize: 13,
-    fontWeight: '700',
   },
-  floatingSection: {
-    paddingHorizontal: SPACING.lg,
-    marginTop: -26,
-    marginBottom: SPACING.md,
-  },
-  statsCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: RADIUS.xl,
-    paddingVertical: 15,
-    borderWidth: 1,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
-    shadowRadius: 14,
-    elevation: 5,
-  },
-  statBox: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statDivider: {
-    width: 1,
-    height: 28,
-  },
-  statValue: {
-    fontSize: 19,
-    fontWeight: '900',
-  },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '700',
+  levelText: {
+    fontSize: 12,
+    fontWeight: '600',
     marginTop: 2,
   },
-  sectionTabs: {
-    flexDirection: 'row',
-    padding: 4,
-    borderRadius: RADIUS.lg,
-    marginTop: SPACING.lg,
-    gap: 4,
-  },
-  sectionTabBtn: {
-    flex: 1,
+  metricsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 10,
-    borderRadius: RADIUS.md,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    marginBottom: 12,
   },
-  sectionTabText: {
-    fontSize: 12,
+  metricCell: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  metricDiv: {
+    width: 1,
+    height: 24,
+  },
+  metricVal: {
+    fontSize: 17,
     fontWeight: '800',
   },
-  myFilterRow: {
+  metricLbl: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 2,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    marginBottom: 14,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 11,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  tabText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  tabTextActive: {
+    fontWeight: '800',
+  },
+  subFilterRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: SPACING.md,
+    marginBottom: 16,
   },
-  myFilterPill: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    alignItems: 'center',
+  subPill: {
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+    borderRadius: RADIUS.full,
   },
-  myFilterText: {
+  subPillText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  badgesSection: {
-    marginTop: SPACING.md,
-    gap: SPACING.md,
+  badgesWrap: {
+    gap: 16,
   },
-  scoreCard: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    borderWidth: 1,
+  scoreBox: {
+    borderRadius: RADIUS.lg,
+    padding: 16,
     gap: 12,
   },
-  scoreHeader: {
+  scoreTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
   },
   scoreTitle: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   scoreSub: {
     fontSize: 12,
     marginTop: 2,
   },
-  pointsPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
+  scoreNum: {
+    fontSize: 28,
+    fontWeight: '800',
+    letterSpacing: -0.6,
   },
-  pointsPillText: {
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  progressTrack: {
-    height: 9,
-    borderRadius: RADIUS.full,
+  barTrack: {
+    height: 6,
+    borderRadius: 3,
     overflow: 'hidden',
   },
-  progressFill: {
+  barFill: {
     height: '100%',
-    borderRadius: RADIUS.full,
+    borderRadius: 3,
   },
-  badgeGrid: {
+  badgeList: {
+    borderTopWidth: 1,
+  },
+  badgeRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  badgeCard: {
-    width: '48.3%',
-    borderRadius: RADIUS.lg,
-    borderWidth: 1.3,
-    padding: SPACING.md,
     alignItems: 'center',
-    gap: 6,
+    gap: 12,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
   },
-  badgeIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
+  badgeIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 2,
+  },
+  badgeCopy: {
+    flex: 1,
+    gap: 2,
   },
   badgeTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    textAlign: 'center',
+    fontSize: 14,
+    fontWeight: '700',
   },
   badgeDesc: {
-    fontSize: 11,
-    textAlign: 'center',
-    lineHeight: 15,
+    fontSize: 12,
   },
-  cardPad: {
-    paddingHorizontal: SPACING.lg,
+  gridRow: {
+    gap: 12,
   },
-  emptyWrap: {
-    paddingHorizontal: SPACING.lg,
+  gridCol: {
+    flex: 1,
+    maxWidth: '50%',
   },
   emptyBox: {
     alignItems: 'center',
-    borderRadius: RADIUS.xl,
-    borderWidth: 1,
-    paddingVertical: 36,
-    paddingHorizontal: SPACING.xl,
-    gap: 8,
-  },
-  emptyIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
+    paddingVertical: 56,
+    gap: 6,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
   },
   emptySub: {
     fontSize: 13,
     textAlign: 'center',
-    lineHeight: 19,
   },
-  createBtnWrap: {
-    marginTop: SPACING.sm,
+  emptyBtn: {
+    marginTop: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 11,
+    borderRadius: RADIUS.full,
   },
-  createBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
-  },
-  createBtnText: {
-    color: '#FFFFFF',
+  emptyBtnText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

@@ -1,11 +1,10 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { RADIUS, SPACING } from '../theme/theme';
 import type { LostFoundItem } from '../types/item';
-import { formatRelativeDate, getCategoryIcon, getInitials } from '../utils/formatters';
+import { formatRelativeDate, getCategoryIcon } from '../utils/formatters';
 import { formatDistance } from '../utils/geo';
 import { StatusBadge } from './StatusBadge';
 
@@ -16,6 +15,7 @@ interface ItemCardProps {
   saved?: boolean;
   onToggleSave?: () => void;
   distanceMeters?: number | null;
+  variant?: 'grid' | 'list';
 }
 
 export function ItemCard({
@@ -25,181 +25,161 @@ export function ItemCard({
   saved = false,
   onToggleSave,
   distanceMeters = null,
+  variant = 'grid',
 }: ItemCardProps) {
-  const { colors, gradients, isDark } = useTheme();
-  const hasCoords = item.latitude != null && item.longitude != null;
+  const { colors } = useTheme();
   const distanceLabel = formatDistance(distanceMeters);
+  const relDate = formatRelativeDate(item.created_at);
 
-  const placeholderGradient =
-    item.status === 'resolved'
-      ? gradients.resolvedCard
-      : item.type === 'lost'
-        ? gradients.lostCard
-        : gradients.foundCard;
+  if (variant === 'list') {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.listRow,
+          { borderBottomColor: colors.borderLight },
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={[styles.listThumb, { backgroundColor: colors.surface }]}>
+          {item.image_url ? (
+            <Image source={{ uri: item.image_url }} style={styles.fullImg} resizeMode="cover" />
+          ) : (
+            <View style={styles.emptyMedia}>
+              <Ionicons name={getCategoryIcon(item.category)} size={24} color={colors.textMuted} />
+            </View>
+          )}
+        </View>
 
-  const placeholderTint =
-    item.status === 'resolved'
-      ? colors.resolvedText
-      : item.type === 'lost'
-        ? colors.lostText
-        : colors.foundText;
+        <View style={styles.listContent}>
+          <View style={styles.listTopLine}>
+            <StatusBadge type={item.type} status={item.status} compact />
+            {item.is_urgent && item.status === 'open' ? (
+              <Text style={[styles.urgentInline, { color: colors.lost }]}>• Acil</Text>
+            ) : null}
+            <Text style={[styles.listTime, { color: colors.textMuted }]}>{relDate}</Text>
+          </View>
 
+          <Text style={[styles.listTitle, { color: colors.text }]} numberOfLines={1}>
+            {item.title}
+          </Text>
+
+          <Text style={[styles.listSub, { color: colors.textSecondary }]} numberOfLines={1}>
+            {distanceLabel ? `${distanceLabel} · ` : ''}
+            {item.location_name}
+          </Text>
+
+          <View style={styles.listBottomLine}>
+            <Text style={[styles.listMeta, { color: colors.textMuted }]} numberOfLines={1}>
+              {item.category}
+              {isMine ? ' · Senin ilanın' : ` · ${item.owner_name}`}
+            </Text>
+            {item.reward_note ? (
+              <Ionicons name="gift-outline" size={13} color={colors.textSecondary} />
+            ) : null}
+          </View>
+        </View>
+
+        {onToggleSave ? (
+          <Pressable
+            style={styles.listHeart}
+            onPress={(e) => {
+              e.stopPropagation();
+              onToggleSave();
+            }}
+            hitSlop={10}
+          >
+            <Ionicons
+              name={saved ? 'heart' : 'heart-outline'}
+              size={20}
+              color={saved ? colors.lost : colors.textMuted}
+            />
+          </Pressable>
+        ) : null}
+      </Pressable>
+    );
+  }
+
+  // Editorial 2-column marketplace tile (Dolap / Vinted / Pinterest style)
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        {
-          backgroundColor: colors.surface,
-          borderColor: item.is_urgent && item.status === 'open' ? colors.lost : colors.border,
-          shadowColor: colors.shadow,
-        },
-        pressed && styles.cardPressed,
-      ]}
+      style={({ pressed }) => [styles.gridCard, pressed && styles.pressed]}
     >
-      {/* Üst Görsel / Kapak Alanı */}
-      <View style={[styles.coverWrap, { backgroundColor: colors.surfaceMuted }]}>
+      <View
+        style={[
+          styles.gridMedia,
+          { backgroundColor: colors.surface, borderColor: colors.borderLight },
+        ]}
+      >
         {item.image_url ? (
-          <>
-            <Image source={{ uri: item.image_url }} style={styles.coverImage} resizeMode="cover" />
-            <LinearGradient
-              colors={['rgba(15,23,42,0.34)', 'transparent', 'rgba(15,23,42,0.52)']}
-              style={StyleSheet.absoluteFill}
-            />
-          </>
+          <Image source={{ uri: item.image_url }} style={styles.fullImg} resizeMode="cover" />
         ) : (
-          <LinearGradient
-            colors={placeholderGradient}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.placeholderCover}
-          >
-            <View
-              style={[
-                styles.placeholderIconCircle,
-                { backgroundColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.82)' },
-              ]}
-            >
-              <Ionicons name={getCategoryIcon(item.category)} size={34} color={placeholderTint} />
-            </View>
-          </LinearGradient>
-        )}
-
-        {/* Üst Overlay Rozetler */}
-        <View style={styles.coverTopRow}>
-          <View style={styles.coverTopLeft}>
-            <StatusBadge type={item.type} status={item.status} />
-            {item.is_urgent && item.status === 'open' ? (
-              <View style={styles.urgentBadge}>
-                <Ionicons name="flash" size={11} color="#FFFFFF" />
-                <Text style={styles.urgentBadgeText}>ACİL</Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.coverTopRight}>
-            {isMine ? (
-              <View style={[styles.mineOverlayPill, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.mineOverlayText, { color: colors.primaryOnPrimary }]}>
-                  İlanım
-                </Text>
-              </View>
-            ) : null}
-            {onToggleSave ? (
-              <Pressable
-                style={[styles.saveBtn, saved && styles.saveBtnActive]}
-                onPress={(e) => {
-                  e.stopPropagation();
-                  onToggleSave();
-                }}
-                hitSlop={8}
-              >
-                <Ionicons
-                  name={saved ? 'heart' : 'heart-outline'}
-                  size={17}
-                  color={saved ? '#EF4444' : '#FFFFFF'}
-                />
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-
-        {/* Alt Overlay (GPS + Mesafe + Zaman) */}
-        <View style={styles.coverBottomRow}>
-          <View style={styles.coverBottomLeft}>
-            {distanceLabel ? (
-              <View style={styles.distanceOverlayPill}>
-                <Ionicons name="navigate" size={12} color="#6EE7B7" />
-                <Text style={styles.distanceOverlayText}>{distanceLabel}</Text>
-              </View>
-            ) : hasCoords ? (
-              <View style={styles.gpsOverlayPill}>
-                <Ionicons name="navigate" size={12} color="#A7F3D0" />
-                <Text style={styles.gpsOverlayText}>GPS Konumlu</Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.timeOverlayPill}>
-            <Ionicons name="time-outline" size={12} color="#FFFFFF" />
-            <Text style={styles.timeOverlayText}>{formatRelativeDate(item.created_at)}</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Kart İçerik Alanı */}
-      <View style={styles.body}>
-        <View style={styles.metaChipsRow}>
-          <View style={[styles.categoryPill, { backgroundColor: colors.primarySoft }]}>
-            <Ionicons name={getCategoryIcon(item.category)} size={12} color={colors.primaryDark} />
-            <Text style={[styles.categoryText, { color: colors.primaryDark }]}>
+          <View style={styles.emptyMedia}>
+            <Ionicons name={getCategoryIcon(item.category)} size={30} color={colors.textMuted} />
+            <Text style={[styles.emptyMediaText, { color: colors.textMuted }]}>
               {item.category}
             </Text>
           </View>
+        )}
 
-          {item.reward_note ? (
-            <View style={[styles.rewardPill, { backgroundColor: colors.rewardBg }]}>
-              <Ionicons name="gift-outline" size={12} color={colors.rewardText} />
-              <Text style={[styles.rewardText, { color: colors.rewardText }]} numberOfLines={1}>
-                {item.reward_note}
-              </Text>
-            </View>
-          ) : null}
+        {/* Minimal top-left status tag */}
+        <View style={styles.gridTopLeft}>
+          <StatusBadge type={item.type} status={item.status} onImage />
         </View>
 
-        <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
+        {/* Minimal top-right save icon */}
+        {onToggleSave ? (
+          <Pressable
+            style={[styles.heartChip, saved && styles.heartChipActive]}
+            onPress={(e) => {
+              e.stopPropagation();
+              onToggleSave();
+            }}
+            hitSlop={8}
+          >
+            <Ionicons
+              name={saved ? 'heart' : 'heart-outline'}
+              size={15}
+              color={saved ? '#E11D48' : '#FFFFFF'}
+            />
+          </Pressable>
+        ) : null}
+
+        {/* Subtle bottom-left distance or urgent tag (max 1 item, never cluttered) */}
+        {item.is_urgent && item.status === 'open' ? (
+          <View style={[styles.bottomTag, { backgroundColor: colors.lost }]}>
+            <Text style={styles.bottomTagText}>ACİL</Text>
+          </View>
+        ) : distanceLabel ? (
+          <View style={styles.bottomTagDark}>
+            <Ionicons name="navigate" size={10} color="#FFFFFF" />
+            <Text style={styles.bottomTagText}>{distanceLabel}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      {/* Clean typography under the photo (no card border box) */}
+      <View style={styles.gridInfo}>
+        <Text style={[styles.gridTitle, { color: colors.text }]} numberOfLines={1}>
           {item.title}
         </Text>
 
-        <Text style={[styles.description, { color: colors.textSecondary }]} numberOfLines={2}>
-          {item.description}
+        <Text style={[styles.gridLocation, { color: colors.textSecondary }]} numberOfLines={1}>
+          {item.location_name}
         </Text>
 
-        <View style={[styles.locationRow, { backgroundColor: colors.background }]}>
-          <View style={[styles.locationIconWrap, { backgroundColor: colors.primarySoft }]}>
-            <Ionicons name="location" size={14} color={colors.primary} />
-          </View>
-          <Text style={[styles.locationText, { color: colors.text }]} numberOfLines={1}>
-            {item.location_name}
+        <View style={styles.gridFootRow}>
+          <Text style={[styles.gridMeta, { color: colors.textMuted }]} numberOfLines={1}>
+            {relDate}
+            {isMine ? ' · İlanım' : ''}
           </Text>
-        </View>
-
-        <View style={[styles.footer, { borderTopColor: colors.borderLight }]}>
-          <View style={styles.ownerRow}>
-            <View style={[styles.ownerAvatar, { backgroundColor: colors.surfaceMuted }]}>
-              <Text style={[styles.ownerAvatarText, { color: colors.textSecondary }]}>
-                {getInitials(item.owner_name)}
-              </Text>
+          {item.reward_note ? (
+            <View style={[styles.tinyReward, { backgroundColor: colors.surfaceMuted }]}>
+              <Ionicons name="gift-outline" size={10} color={colors.textSecondary} />
+              <Text style={[styles.tinyRewardText, { color: colors.textSecondary }]}>Ödül</Text>
             </View>
-            <Text style={[styles.ownerName, { color: colors.textSecondary }]} numberOfLines={1}>
-              {item.owner_name}
-            </Text>
-          </View>
-
-          <View style={[styles.detailPill, { backgroundColor: colors.primarySoft }]}>
-            <Text style={[styles.detailPillText, { color: colors.primaryDark }]}>İncele</Text>
-            <Ionicons name="arrow-forward" size={13} color={colors.primaryDark} />
-          </View>
+          ) : null}
         </View>
       </View>
     </Pressable>
@@ -207,262 +187,172 @@ export function ItemCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: RADIUS.xl,
-    marginBottom: SPACING.lg,
-    borderWidth: 1,
-    overflow: 'hidden',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.07,
-    shadowRadius: 14,
-    elevation: 4,
+  pressed: {
+    opacity: 0.78,
   },
-  cardPressed: {
-    opacity: 0.94,
-    transform: [{ scale: 0.985 }],
+  // 2-Column Editorial Grid
+  gridCard: {
+    flex: 1,
+    marginBottom: SPACING.xl,
   },
-  coverWrap: {
+  gridMedia: {
     width: '100%',
-    height: 176,
+    aspectRatio: 0.88,
+    borderRadius: RADIUS.lg,
+    overflow: 'hidden',
     position: 'relative',
+    borderWidth: 1,
   },
-  coverImage: {
+  fullImg: {
     width: '100%',
     height: '100%',
   },
-  placeholderCover: {
+  emptyMedia: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
-  placeholderIconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 24,
+  emptyMediaText: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  gridTopLeft: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+  },
+  heartChip: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(10, 10, 12, 0.56)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  coverTopRow: {
+  heartChipActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+  },
+  bottomTag: {
     position: 'absolute',
-    top: 12,
-    left: 12,
-    right: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
+    bottom: 8,
+    left: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.xs,
   },
-  coverTopLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexWrap: 'wrap',
-  },
-  urgentBadge: {
+  bottomTagDark: {
+    position: 'absolute',
+    bottom: 8,
+    left: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#DC2626',
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
+    backgroundColor: 'rgba(10, 10, 12, 0.72)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: RADIUS.xs,
   },
-  urgentBadgeText: {
+  bottomTagText: {
     color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 0.4,
-  },
-  coverTopRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  mineOverlayPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-  mineOverlayText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  saveBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(15, 23, 42, 0.58)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveBtnActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
-  },
-  coverBottomRow: {
-    position: 'absolute',
-    bottom: 10,
-    left: 12,
-    right: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  coverBottomLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  distanceOverlayPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(6, 78, 59, 0.88)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-  distanceOverlayText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  gpsOverlayPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-  gpsOverlayText: {
-    color: '#FFFFFF',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
+    letterSpacing: 0.2,
   },
-  timeOverlayPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
+  gridInfo: {
+    paddingTop: 8,
+    paddingHorizontal: 2,
+    gap: 2,
   },
-  timeOverlayText: {
-    color: '#FFFFFF',
-    fontSize: 11,
+  gridTitle: {
+    fontSize: 14,
     fontWeight: '700',
-  },
-  body: {
-    padding: SPACING.lg,
-    gap: 8,
-  },
-  metaChipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  categoryPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
-  },
-  categoryText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  rewardPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
-    maxWidth: '65%',
-  },
-  rewardText: {
-    fontSize: 11,
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: '800',
-    lineHeight: 22,
     letterSpacing: -0.2,
   },
-  description: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: RADIUS.md,
-    marginTop: 2,
-  },
-  locationIconWrap: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  locationText: {
-    flex: 1,
+  gridLocation: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '400',
   },
-  footer: {
+  gridFootRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 10,
     marginTop: 2,
-    borderTopWidth: 1,
-  },
-  ownerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  ownerAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ownerAvatarText: {
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  ownerName: {
-    fontSize: 12,
-    fontWeight: '700',
-    flex: 1,
-  },
-  detailPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
   },
-  detailPillText: {
-    fontSize: 12,
-    fontWeight: '800',
+  gridMeta: {
+    fontSize: 11,
+    fontWeight: '500',
+    flex: 1,
+  },
+  tinyReward: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: RADIUS.xs,
+  },
+  tinyRewardText: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+
+  // Clean Hairline List Row (like Papara / Airbnb list)
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    gap: 14,
+  },
+  listThumb: {
+    width: 76,
+    height: 76,
+    borderRadius: RADIUS.md,
+    overflow: 'hidden',
+  },
+  listContent: {
+    flex: 1,
+    gap: 4,
+  },
+  listTopLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  urgentInline: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  listTime: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginLeft: 'auto',
+  },
+  listTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  listSub: {
+    fontSize: 13,
+  },
+  listBottomLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  listMeta: {
+    fontSize: 11,
+    fontWeight: '500',
+    flex: 1,
+  },
+  listHeart: {
+    paddingLeft: 4,
   },
 });

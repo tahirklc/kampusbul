@@ -48,13 +48,10 @@ export function NotificationsScreen({ navigation }: Props) {
   if (!user) {
     return (
       <View style={[styles.emptyCenter, { backgroundColor: colors.background }]}>
-        <View style={[styles.emptyIcon, { backgroundColor: colors.primarySoft }]}>
-          <Ionicons name="notifications-outline" size={34} color={colors.primaryDark} />
-        </View>
-        <Text style={[styles.emptyTitle, { color: colors.text }]}>Bildirimler İçin Giriş Yap</Text>
+        <Ionicons name="notifications-outline" size={32} color={colors.textMuted} />
+        <Text style={[styles.emptyTitle, { color: colors.text }]}>Bildirimler için giriş yap</Text>
         <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-          İlanlarına gelen yorumları ve "Bu Benim / Ben Buldum" taleplerini anında görmek için
-          oturum aç.
+          İlanlarına gelen yorumlar ve talepler burada görünür.
         </Text>
         <Pressable
           style={[styles.loginBtn, { backgroundColor: colors.primary }]}
@@ -69,18 +66,12 @@ export function NotificationsScreen({ navigation }: Props) {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {notifications.length > 0 && unreadCount > 0 ? (
-        <View style={[styles.topActionBar, { borderBottomColor: colors.border }]}>
-          <Text style={[styles.unreadLabel, { color: colors.textSecondary }]}>
-            {unreadCount} okunmamış bildirim
+        <View style={[styles.topActionBar, { borderBottomColor: colors.borderLight }]}>
+          <Text style={[styles.unreadLabel, { color: colors.textMuted }]}>
+            {unreadCount} okunmamış
           </Text>
-          <Pressable
-            style={[styles.markAllBtn, { backgroundColor: colors.primarySoft }]}
-            onPress={markAllRead}
-          >
-            <Ionicons name="checkmark-done" size={15} color={colors.primaryDark} />
-            <Text style={[styles.markAllText, { color: colors.primaryDark }]}>
-              Tümünü Okundu Yap
-            </Text>
+          <Pressable onPress={markAllRead} hitSlop={8}>
+            <Text style={[styles.markAllText, { color: colors.text }]}>Tümünü okundu yap</Text>
           </Pressable>
         </View>
       ) : null}
@@ -103,10 +94,10 @@ export function NotificationsScreen({ navigation }: Props) {
           return (
             <Pressable
               style={[
-                styles.card,
+                styles.row,
                 {
-                  backgroundColor: item.is_read ? colors.surface : colors.primarySoft,
-                  borderColor: item.is_read ? colors.border : colors.primary,
+                  borderBottomColor: colors.borderLight,
+                  backgroundColor: item.is_read ? 'transparent' : colors.surface,
                 },
               ]}
               onPress={() => handlePressNotification(item)}
@@ -127,46 +118,30 @@ export function NotificationsScreen({ navigation }: Props) {
                 </Text>
               </View>
 
-              <View style={styles.cardBody}>
-                <View style={styles.cardTopRow}>
-                  <View
-                    style={[
-                      styles.kindPill,
-                      { backgroundColor: isClaim ? colors.foundSoft : colors.surfaceMuted },
-                    ]}
-                  >
-                    <Ionicons
-                      name={isClaim ? 'hand-left-outline' : 'chatbubble-outline'}
-                      size={11}
-                      color={isClaim ? colors.foundText : colors.textSecondary}
-                    />
-                    <Text
-                      style={[
-                        styles.kindPillText,
-                        { color: isClaim ? colors.foundText : colors.textSecondary },
-                      ]}
-                    >
-                      {isClaim ? 'Eşya Talebi' : 'Yeni Yorum'}
-                    </Text>
-                  </View>
-                  <Text style={[styles.timeText, { color: colors.textMuted }]}>
+              <View style={styles.body}>
+                <View style={styles.topLine}>
+                  <Text style={[styles.actor, { color: colors.text }]} numberOfLines={1}>
+                    {item.actor_name}
+                  </Text>
+                  <Text style={[styles.time, { color: colors.textMuted }]}>
                     {formatRelativeDate(item.created_at)}
                   </Text>
                 </View>
 
-                <Text style={[styles.headline, { color: colors.text }]} numberOfLines={2}>
-                  <Text style={styles.bold}>{item.actor_name}</Text> — {item.item_title}
+                <Text style={[styles.itemTitle, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {isClaim ? 'Eşya talebi · ' : 'Yorum · '}
+                  {item.item_title}
                 </Text>
-                <Text
-                  style={[styles.messageText, { color: colors.textSecondary }]}
-                  numberOfLines={2}
-                >
-                  “{item.message}”
+
+                <Text style={[styles.msg, { color: colors.text }]} numberOfLines={2}>
+                  {item.message}
                 </Text>
               </View>
 
               <View style={styles.rightCol}>
-                {!item.is_read ? <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} /> : null}
+                {!item.is_read ? (
+                  <View style={[styles.dot, { backgroundColor: colors.lost }]} />
+                ) : null}
                 <Pressable
                   onPress={(e) => {
                     e.stopPropagation();
@@ -182,13 +157,10 @@ export function NotificationsScreen({ navigation }: Props) {
         }}
         ListEmptyComponent={
           <View style={styles.emptyList}>
-            <View style={[styles.emptyIcon, { backgroundColor: colors.surfaceMuted }]}>
-              <Ionicons name="notifications-off-outline" size={34} color={colors.textMuted} />
-            </View>
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>Henüz bildirimin yok</Text>
+            <Ionicons name="notifications-off-outline" size={32} color={colors.textMuted} />
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>Bildirim yok</Text>
             <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-              Bir öğrenci senin ilanına yorum yazdığında veya "Bu Benim / Ben Buldum" bildirimi
-              gönderdiğinde burada anında görünür.
+              İlanlarına yorum veya eşya talebi geldiğinde burada görünür.
             </Text>
           </View>
         }
@@ -206,139 +178,110 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
+    paddingVertical: 12,
     borderBottomWidth: 1,
   },
   unreadLabel: {
     fontSize: 12,
-    fontWeight: '700',
-  },
-  markAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
+    fontWeight: '600',
   },
   markAllText: {
-    fontSize: 12,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   listContent: {
-    padding: SPACING.lg,
     paddingBottom: 32,
   },
-  card: {
+  row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    padding: SPACING.md,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    marginBottom: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
   },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 15,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '700',
   },
-  cardBody: {
+  body: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
-  cardTopRow: {
+  topLine: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  kindPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: RADIUS.full,
+  actor: {
+    fontSize: 14,
+    fontWeight: '700',
+    flex: 1,
   },
-  kindPillText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  timeText: {
+  time: {
     fontSize: 11,
-    fontWeight: '600',
   },
-  headline: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  bold: {
-    fontWeight: '800',
-  },
-  messageText: {
+  itemTitle: {
     fontSize: 12,
-    lineHeight: 17,
+    fontWeight: '500',
+  },
+  msg: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 2,
   },
   rightCol: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 14,
+    gap: 12,
     paddingTop: 4,
   },
-  unreadDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
   emptyCenter: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: SPACING.xxl,
-    gap: 10,
+    gap: 8,
   },
   emptyList: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 64,
-    paddingHorizontal: SPACING.xl,
-    gap: 10,
-  },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
+    paddingVertical: 72,
+    paddingHorizontal: SPACING.xxl,
+    gap: 8,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    textAlign: 'center',
+    fontSize: 17,
+    fontWeight: '700',
   },
   emptySub: {
     fontSize: 13,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 19,
   },
   loginBtn: {
-    marginTop: SPACING.sm,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
+    marginTop: 12,
+    paddingHorizontal: 24,
+    height: 44,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   loginBtnText: {
-    color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

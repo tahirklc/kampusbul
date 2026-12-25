@@ -1,11 +1,10 @@
 import React from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { ItemForm, type ItemFormValues } from '../components/ItemForm';
 import { useAuth } from '../context/AuthContext';
@@ -20,9 +19,8 @@ type CreateNavProp = CompositeNavigationProp<
 >;
 
 export function CreateItemScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<CreateNavProp>();
-  const { colors, gradients } = useTheme();
+  const { colors } = useTheme();
   const { user } = useAuth();
   const { addItem } = useItems();
 
@@ -43,7 +41,7 @@ export function CreateItemScreen() {
       values.pickedImage
     );
 
-    Alert.alert('İlan Yayınlandı', 'İlanınız kampüs akışına başarıyla eklendi.', [
+    Alert.alert('İlan Yayınlandı', 'İlanınız akışa eklendi.', [
       {
         text: 'İlanı Gör',
         onPress: () => navigation.navigate('ItemDetail', { itemId: created.id }),
@@ -56,107 +54,52 @@ export function CreateItemScreen() {
   };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <LinearGradient
-        colors={gradients.hero}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: insets.top + 14 }]}
-      >
-        <Text style={styles.headerTitle}>Yeni İlan Oluştur</Text>
-        <Text style={styles.headerSub}>
-          Fotoğraf çek, GPS konumunu ve acil/ödül notunu ekleyip paylaş
-        </Text>
-      </LinearGradient>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
+      <View style={[styles.header, { borderBottomColor: colors.borderLight }]}>
+        <Text style={[styles.title, { color: colors.text }]}>Yeni İlan</Text>
+      </View>
 
       {!user ? (
-        <ScrollView
-          contentContainerStyle={styles.gateContainer}
-          showsVerticalScrollIndicator={false}
-        >
-          <View
-            style={[
-              styles.gateCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                shadowColor: colors.shadow,
-              },
-            ]}
-          >
-            <View style={[styles.gateIconOuter, { backgroundColor: colors.primarySoft }]}>
-              <LinearGradient colors={gradients.primaryBtn} style={styles.gateIconInner}>
-                <Ionicons name="lock-closed" size={30} color="#FFFFFF" />
-              </LinearGradient>
-            </View>
-
-            <Text style={[styles.gateTitle, { color: colors.text }]}>
-              İlan Eklemek İçin Giriş Yap
-            </Text>
-            <Text style={[styles.gateDesc, { color: colors.textSecondary }]}>
-              Kampüs ilanlarını herkes serbestçe inceleyebilir; ancak yeni kayıp/bulunan ilanı
-              eklemek ve ilanın sahibi olarak düzenleyebilmek için giriş yapmalısın.
-            </Text>
-
-            <View style={[styles.benefitList, { backgroundColor: colors.background }]}>
-              <View style={styles.benefitRow}>
-                <Ionicons name="camera-outline" size={18} color={colors.primary} />
-                <Text style={[styles.benefitText, { color: colors.text }]}>
-                  Kamera veya galeriden eşya fotoğrafı yükle
-                </Text>
-              </View>
-              <View style={styles.benefitRow}>
-                <Ionicons name="navigate-outline" size={18} color={colors.foundText} />
-                <Text style={[styles.benefitText, { color: colors.text }]}>
-                  GPS ile kampüs konumunu otomatik işaretle
-                </Text>
-              </View>
-              <View style={styles.benefitRow}>
-                <Ionicons name="trophy-outline" size={18} color={colors.resolvedText} />
-                <Text style={[styles.benefitText, { color: colors.text }]}>
-                  Katkı puanı ve Kampüs Kahramanı rozeti kazan
-                </Text>
-              </View>
-            </View>
-
-            <Pressable
-              style={styles.primaryBtnWrap}
-              onPress={() =>
-                navigation.navigate('Auth', {
-                  initialMode: 'login',
-                  reason: 'Yeni ilan eklemek için hesabınıza giriş yapın.',
-                  redirectToTab: 'CreateTab',
-                })
-              }
-            >
-              <LinearGradient
-                colors={gradients.primaryBtn}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.primaryBtn}
-              >
-                <Ionicons name="log-in-outline" size={20} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>Giriş Yap</Text>
-              </LinearGradient>
-            </Pressable>
-
-            <Pressable
-              style={[styles.secondaryBtn, { backgroundColor: colors.primarySoft }]}
-              onPress={() =>
-                navigation.navigate('Auth', {
-                  initialMode: 'register',
-                  reason: 'Hemen ücretsiz öğrenci hesabı oluşturup ilanını paylaş.',
-                  redirectToTab: 'CreateTab',
-                })
-              }
-            >
-              <Ionicons name="person-add-outline" size={18} color={colors.primaryDark} />
-              <Text style={[styles.secondaryBtnText, { color: colors.primaryDark }]}>
-                Yeni Hesap Oluştur
-              </Text>
-            </Pressable>
+        <View style={styles.gate}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.surface }]}>
+            <Ionicons name="add-circle-outline" size={32} color={colors.text} />
           </View>
-        </ScrollView>
+          <Text style={[styles.gateTitle, { color: colors.text }]}>
+            İlan eklemek için giriş yap
+          </Text>
+          <Text style={[styles.gateSub, { color: colors.textSecondary }]}>
+            İlanları herkes inceleyebilir. Fotoğraf ve GPS konumuyla yeni ilan yayınlamak için
+            hesabına giriş yapman gerekir.
+          </Text>
+
+          <Pressable
+            style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+            onPress={() =>
+              navigation.navigate('Auth', {
+                initialMode: 'login',
+                reason: 'Yeni ilan eklemek için giriş yap.',
+                redirectToTab: 'CreateTab',
+              })
+            }
+          >
+            <Text style={[styles.primaryBtnText, { color: colors.primaryOnPrimary }]}>
+              Giriş Yap
+            </Text>
+          </Pressable>
+
+          <Pressable
+            style={[styles.secondaryBtn, { borderColor: colors.border }]}
+            onPress={() =>
+              navigation.navigate('Auth', {
+                initialMode: 'register',
+                reason: 'Ücretsiz hesap oluşturup ilanını paylaş.',
+                redirectToTab: 'CreateTab',
+              })
+            }
+          >
+            <Text style={[styles.secondaryBtnText, { color: colors.text }]}>Hesap Oluştur</Text>
+          </Pressable>
+        </View>
       ) : (
         <ItemForm
           mode="create"
@@ -168,7 +111,7 @@ export function CreateItemScreen() {
           resetOnSuccess
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -177,109 +120,65 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: SPACING.xl,
-    paddingBottom: 20,
-    borderBottomLeftRadius: RADIUS.xl,
-    borderBottomRightRadius: RADIUS.xl,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 10,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
   },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: -0.3,
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.7,
   },
-  headerSub: {
-    fontSize: 12,
-    color: '#A1A1AA',
-    marginTop: 3,
-  },
-  gateContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: SPACING.xl,
-  },
-  gateCard: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING.xxl,
-    borderWidth: 1,
-    alignItems: 'center',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  gateIconOuter: {
-    width: 78,
-    height: 78,
-    borderRadius: 26,
+  gate: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.lg,
+    paddingHorizontal: SPACING.xxl,
+    gap: 8,
   },
-  gateIconInner: {
-    width: 60,
-    height: 60,
-    borderRadius: 20,
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 6,
   },
   gateTitle: {
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 19,
+    fontWeight: '800',
+    letterSpacing: -0.3,
     textAlign: 'center',
   },
-  gateDesc: {
-    fontSize: 13,
+  gateSub: {
+    fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
-    marginTop: 8,
-  },
-  benefitList: {
-    width: '100%',
-    borderRadius: RADIUS.lg,
-    padding: SPACING.lg,
-    gap: 12,
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.xl,
-  },
-  benefitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  benefitText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  primaryBtnWrap: {
-    width: '100%',
+    marginBottom: 14,
   },
   primaryBtn: {
-    flexDirection: 'row',
+    width: '100%',
+    height: 48,
+    borderRadius: RADIUS.full,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
   },
   primaryBtnText: {
-    color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   secondaryBtn: {
     width: '100%',
-    marginTop: 10,
-    flexDirection: 'row',
+    height: 48,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: RADIUS.md,
+    marginTop: 4,
   },
   secondaryBtnText: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

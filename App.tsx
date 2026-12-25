@@ -5,8 +5,18 @@ import { AuthProvider } from './src/context/AuthContext';
 import { EngagementProvider } from './src/context/EngagementContext';
 import { ItemsProvider } from './src/context/ItemsContext';
 import { OnboardingProvider } from './src/context/OnboardingContext';
-import { ThemeProvider } from './src/context/ThemeContext';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
+
+function AppShell() {
+  const { isDark } = useTheme();
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <AppNavigator />
+    </>
+  );
+}
 
 export default function App() {
   return (
@@ -16,8 +26,7 @@ export default function App() {
           <AuthProvider>
             <ItemsProvider>
               <EngagementProvider>
-                <StatusBar style="light" />
-                <AppNavigator />
+                <AppShell />
               </EngagementProvider>
             </ItemsProvider>
           </AuthProvider>

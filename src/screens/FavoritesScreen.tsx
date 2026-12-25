@@ -7,12 +7,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { ItemCard } from '../components/ItemCard';
 import { useAuth } from '../context/AuthContext';
@@ -34,13 +33,12 @@ const FAV_FILTERS: { key: FavFilter; label: string }[] = [
   { key: 'all', label: 'Tümü' },
   { key: 'lost', label: 'Kayıp' },
   { key: 'found', label: 'Bulunan' },
-  { key: 'resolved', label: 'Teslim Edildi' },
+  { key: 'resolved', label: 'Teslim' },
 ];
 
 export function FavoritesScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<FavoritesNavProp>();
-  const { colors, gradients } = useTheme();
+  const { colors } = useTheme();
   const { user } = useAuth();
   const { items, refreshing, refreshItems } = useItems();
   const { savedIds, isSaved, toggleSave, userCoords } = useEngagement();
@@ -62,91 +60,62 @@ export function FavoritesScreen() {
   }, [savedItems, filter]);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <LinearGradient
-        colors={gradients.hero}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.header, { paddingTop: insets.top + 14 }]}
-      >
-        <View style={styles.headerRow}>
-          <View>
-            <Text style={styles.headerTitle}>Favorilerim</Text>
-            <Text style={styles.headerSub}>Takibe aldığın kayıp ve bulunan eşyalar</Text>
-          </View>
-          {user ? (
-            <View style={styles.countPill}>
-              <Ionicons name="heart" size={14} color="#FCA5A5" />
-              <Text style={styles.countPillText}>{savedItems.length}</Text>
-            </View>
-          ) : null}
-        </View>
-      </LinearGradient>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
+      {/* Sade Üst Başlık */}
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]}>Favoriler</Text>
+        {user ? (
+          <Text style={[styles.countText, { color: colors.textMuted }]}>
+            {savedItems.length} kayıtlı
+          </Text>
+        ) : null}
+      </View>
 
       {!user ? (
-        <View style={styles.guestWrap}>
-          <View
-            style={[
-              styles.guestCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                shadowColor: colors.shadow,
-              },
-            ]}
-          >
-            <View style={[styles.guestIconWrap, { backgroundColor: colors.lostSoft }]}>
-              <Ionicons name="heart" size={34} color={colors.lost} />
-            </View>
-            <Text style={[styles.guestTitle, { color: colors.text }]}>
-              Favorilerini Kaydetmek İçin Giriş Yap
-            </Text>
-            <Text style={[styles.guestSub, { color: colors.textSecondary }]}>
-              İlgilendiğin ilanları kalp ikonuna dokunarak favorilerine ekle ve buradan tek
-              ekranda takip et.
-            </Text>
-
-            <Pressable
-              style={styles.fullWidth}
-              onPress={() =>
-                navigation.navigate('Auth', {
-                  initialMode: 'login',
-                  reason: 'Favori ilanlarını görmek ve kaydetmek için giriş yap.',
-                  redirectToTab: 'FavoritesTab',
-                })
-              }
-            >
-              <LinearGradient
-                colors={gradients.primaryBtn}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.primaryBtn}
-              >
-                <Ionicons name="log-in-outline" size={20} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>Giriş Yap</Text>
-              </LinearGradient>
-            </Pressable>
-
-            <Pressable
-              style={[styles.secondaryBtn, { backgroundColor: colors.primarySoft }]}
-              onPress={() =>
-                navigation.navigate('Auth', {
-                  initialMode: 'register',
-                  reason: 'Hemen ücretsiz hesap oluşturup ilanları takibe al.',
-                  redirectToTab: 'FavoritesTab',
-                })
-              }
-            >
-              <Ionicons name="person-add-outline" size={18} color={colors.primaryDark} />
-              <Text style={[styles.secondaryBtnText, { color: colors.primaryDark }]}>
-                Yeni Hesap Oluştur
-              </Text>
-            </Pressable>
+        <View style={styles.centerState}>
+          <View style={[styles.iconCircle, { backgroundColor: colors.surface }]}>
+            <Ionicons name="heart-outline" size={30} color={colors.text} />
           </View>
+          <Text style={[styles.stateTitle, { color: colors.text }]}>
+            Favorilerini burada sakla
+          </Text>
+          <Text style={[styles.stateSub, { color: colors.textSecondary }]}>
+            İlgilendiğin ilanları kalp simgesine dokunarak kaydet ve tek yerden takip et.
+          </Text>
+
+          <Pressable
+            style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
+            onPress={() =>
+              navigation.navigate('Auth', {
+                initialMode: 'login',
+                reason: 'Favori ilanlarını görmek ve kaydetmek için giriş yap.',
+                redirectToTab: 'FavoritesTab',
+              })
+            }
+          >
+            <Text style={[styles.primaryBtnText, { color: colors.primaryOnPrimary }]}>
+              Giriş Yap
+            </Text>
+          </Pressable>
+
+          <Pressable
+            style={[styles.secondaryBtn, { borderColor: colors.border }]}
+            onPress={() =>
+              navigation.navigate('Auth', {
+                initialMode: 'register',
+                reason: 'Ücretsiz hesap oluşturup ilanları takibe al.',
+                redirectToTab: 'FavoritesTab',
+              })
+            }
+          >
+            <Text style={[styles.secondaryBtnText, { color: colors.text }]}>Hesap Oluştur</Text>
+          </Pressable>
         </View>
       ) : (
         <FlatList
           data={filteredSavedItems}
+          numColumns={2}
+          columnWrapperStyle={styles.gridRow}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
@@ -160,26 +129,23 @@ export function FavoritesScreen() {
           }
           ListHeaderComponent={
             savedItems.length > 0 ? (
-              <View style={styles.filterRow}>
+              <View style={[styles.tabBar, { borderBottomColor: colors.borderLight }]}>
                 {FAV_FILTERS.map((tab) => {
                   const active = filter === tab.key;
                   return (
                     <Pressable
                       key={tab.key}
                       style={[
-                        styles.filterPill,
-                        { backgroundColor: colors.surface, borderColor: colors.border },
-                        active && {
-                          backgroundColor: colors.primary,
-                          borderColor: colors.primary,
-                        },
+                        styles.tabItem,
+                        active && { borderBottomColor: colors.primary },
                       ]}
                       onPress={() => setFilter(tab.key)}
                     >
                       <Text
                         style={[
-                          styles.filterPillText,
-                          { color: active ? colors.primaryOnPrimary : colors.textSecondary },
+                          styles.tabText,
+                          { color: active ? colors.text : colors.textMuted },
+                          active && styles.tabTextActive,
                         ]}
                       >
                         {tab.label}
@@ -199,49 +165,43 @@ export function FavoritesScreen() {
                   })
                 : null;
             return (
-              <ItemCard
-                item={item}
-                isMine={item.user_id === user.id}
-                saved={isSaved(item.id)}
-                distanceMeters={distanceMeters}
-                onToggleSave={() => toggleSave(item.id).catch(() => {})}
-                onPress={() => navigation.navigate('ItemDetail', { itemId: item.id })}
-              />
+              <View style={styles.gridCol}>
+                <ItemCard
+                  item={item}
+                  variant="grid"
+                  isMine={item.user_id === user.id}
+                  saved={isSaved(item.id)}
+                  distanceMeters={distanceMeters}
+                  onToggleSave={() => toggleSave(item.id).catch(() => {})}
+                  onPress={() => navigation.navigate('ItemDetail', { itemId: item.id })}
+                />
+              </View>
             );
           }}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <View style={[styles.emptyIcon, { backgroundColor: colors.lostSoft }]}>
-                <Ionicons name="heart-outline" size={34} color={colors.lost} />
+            <View style={styles.centerState}>
+              <View style={[styles.iconCircle, { backgroundColor: colors.surface }]}>
+                <Ionicons name="heart-outline" size={30} color={colors.textMuted} />
               </View>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>
-                {savedItems.length === 0
-                  ? 'Henüz favori ilanın yok'
-                  : 'Bu filtrede favori ilan yok'}
+              <Text style={[styles.stateTitle, { color: colors.text }]}>
+                {savedItems.length === 0 ? 'Henüz favorin yok' : 'Bu filtrede ilan yok'}
               </Text>
-              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                Keşfet ekranındaki ilanların sağ üstündeki kalp simgesine dokunarak favorilerine
-                ekleyebilirsin.
+              <Text style={[styles.stateSub, { color: colors.textSecondary }]}>
+                Keşfet ekranındaki ilanların kalp simgesine basarak buraya ekleyebilirsin.
               </Text>
               <Pressable
-                style={styles.ctaWrap}
+                style={[styles.primaryBtn, { backgroundColor: colors.primary }]}
                 onPress={() => navigation.navigate('HomeTab')}
               >
-                <LinearGradient
-                  colors={gradients.primaryBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.ctaBtn}
-                >
-                  <Ionicons name="compass-outline" size={18} color="#FFFFFF" />
-                  <Text style={styles.ctaBtnText}>İlanları Keşfet</Text>
-                </LinearGradient>
+                <Text style={[styles.primaryBtnText, { color: colors.primaryOnPrimary }]}>
+                  İlanları Keşfet
+                </Text>
               </Pressable>
             </View>
           }
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -250,168 +210,102 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingHorizontal: SPACING.xl,
-    paddingBottom: 20,
-    borderBottomLeftRadius: RADIUS.xl,
-    borderBottomRightRadius: RADIUS.xl,
-  },
-  headerRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'baseline',
     justifyContent: 'space-between',
-    gap: 12,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 10,
+    paddingBottom: 12,
   },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: -0.3,
-  },
-  headerSub: {
-    fontSize: 12,
-    color: '#A1A1AA',
-    marginTop: 3,
-  },
-  countPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: RADIUS.full,
-  },
-  countPillText: {
-    color: '#FFFFFF',
-    fontSize: 13,
+  title: {
+    fontSize: 26,
     fontWeight: '800',
+    letterSpacing: -0.7,
+  },
+  countText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   listContent: {
-    padding: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
     paddingBottom: 32,
   },
-  filterRow: {
+  tabBar: {
     flexDirection: 'row',
-    gap: 7,
-    marginBottom: SPACING.md,
+    borderBottomWidth: 1,
+    marginBottom: 16,
   },
-  filterPill: {
+  tabItem: {
     flex: 1,
-    paddingVertical: 9,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
     alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
-  filterPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  guestWrap: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: SPACING.xl,
-  },
-  guestCard: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING.xxl,
-    borderWidth: 1,
-    alignItems: 'center',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  guestIconWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.lg,
-  },
-  guestTitle: {
-    fontSize: 19,
-    fontWeight: '900',
-    textAlign: 'center',
-  },
-  guestSub: {
+  tabText: {
     fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 8,
-    marginBottom: SPACING.xl,
+    fontWeight: '600',
   },
-  fullWidth: {
-    width: '100%',
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
-  },
-  primaryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
+  tabTextActive: {
     fontWeight: '800',
   },
-  secondaryBtn: {
-    width: '100%',
-    marginTop: 10,
-    flexDirection: 'row',
+  gridRow: {
+    gap: 12,
+  },
+  gridCol: {
+    flex: 1,
+    maxWidth: '50%',
+  },
+  centerState: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 13,
-    borderRadius: RADIUS.md,
-  },
-  secondaryBtnText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-    paddingHorizontal: SPACING.xl,
+    paddingHorizontal: SPACING.xxl,
+    paddingVertical: 64,
     gap: 8,
   },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 6,
   },
-  emptyTitle: {
+  stateTitle: {
     fontSize: 18,
     fontWeight: '800',
+    letterSpacing: -0.3,
     textAlign: 'center',
   },
-  emptySub: {
-    fontSize: 13,
+  stateSub: {
+    fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
+    marginBottom: 12,
   },
-  ctaWrap: {
-    marginTop: SPACING.md,
-  },
-  ctaBtn: {
-    flexDirection: 'row',
+  primaryBtn: {
+    width: '100%',
+    height: 48,
+    borderRadius: RADIUS.full,
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
+    justifyContent: 'center',
   },
-  ctaBtnText: {
-    color: '#FFFFFF',
+  primaryBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  secondaryBtn: {
+    width: '100%',
+    height: 48,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  secondaryBtnText: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

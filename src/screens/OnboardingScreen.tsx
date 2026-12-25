@@ -12,85 +12,67 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, RADIUS, SPACING } from '../theme/theme';
+import { RADIUS, SPACING } from '../theme/theme';
 
 const APP_LOGO = require('../../assets/icon.png');
 
 interface OnboardingSlide {
   id: string;
   step: string;
-  badge: string;
+  eyebrow: string;
   title: string;
   description: string;
-  gradient: readonly [string, string, string];
-  accent: string;
   icon: keyof typeof Ionicons.glyphMap;
-  highlights: { icon: keyof typeof Ionicons.glyphMap; text: string }[];
-  previewTitle: string;
-  previewMeta: string;
-  previewTag: string;
-  previewTagBg: string;
+  accentDot: string;
+  cardTitle: string;
+  cardSub: string;
+  cardMeta: string;
+  cardStatus: string;
 }
 
 const SLIDES: OnboardingSlide[] = [
   {
     id: 'discover',
-    step: '01 / 03',
-    badge: 'Kampüs İlan Ağı',
-    title: 'Kaybolan Eşyaları\nAnında Keşfet',
+    step: '1 / 3',
+    eyebrow: 'CANLI AKIŞ',
+    title: 'Kaybolan eşyaları\nsaniyeler içinde gör.',
     description:
-      'Kütüphane, fakülte veya yemekhanede kaybolan ve bulunan tüm eşyaları giriş yapmadan bile canlı akışta incele.',
-    gradient: ['#050507', '#121216', '#222229'],
-    accent: '#E4E4E7',
-    icon: 'compass',
-    highlights: [
-      { icon: 'flash-outline', text: 'Gerçek zamanlı kampüs ilanları' },
-      { icon: 'eye-outline', text: 'Üyeliksiz serbest gezinme' },
-    ],
-    previewTitle: 'Siyah AirPods Pro Kutusu',
-    previewMeta: 'Merkez Kütüphane • 2. Kat',
-    previewTag: 'Bulunan',
-    previewTagBg: '#10B981',
+      'Kütüphane, fakülte ve kafeteryalardaki tüm kayıp ve bulunan ilanlarını giriş yapmadan bile incele.',
+    icon: 'search-outline',
+    accentDot: '#10B981',
+    cardTitle: 'Siyah AirPods Pro Kutusu',
+    cardSub: 'Merkez Kütüphane · 2. Kat',
+    cardMeta: '120 m · 5 dk önce',
+    cardStatus: 'Bulunan',
   },
   {
     id: 'capture',
-    step: '02 / 03',
-    badge: 'Kamera & GPS Konum',
-    title: 'Fotoğraf Çek,\nKonumunu İşaretle',
+    step: '2 / 3',
+    eyebrow: 'KAMERA VE GPS',
+    title: 'Fotoğrafını çek,\nkonumunu ekle.',
     description:
-      'Kamerayla anında eşyanın fotoğrafını çek veya galeriden seç; cihaz GPS konumunu tek dokunuşla ilana ekle.',
-    gradient: ['#060A09', '#111917', '#1C2A25'],
-    accent: '#6EE7B7',
-    icon: 'camera',
-    highlights: [
-      { icon: 'images-outline', text: 'Kamera & galeri desteği' },
-      { icon: 'navigate-outline', text: 'Otomatik GPS & Google Haritalar' },
-    ],
-    previewTitle: 'Mühendislik Fakültesi B Blok',
-    previewMeta: 'GPS: 41.02560, 29.01520',
-    previewTag: 'GPS Aktif',
-    previewTagBg: '#10B981',
+      'Kamerayla anında fotoğraf çek veya galeriden seç. Cihaz GPS konumunu tek dokunuşla ilana sabitle.',
+    icon: 'camera-outline',
+    accentDot: '#E11D48',
+    cardTitle: 'Öğrenci Kimlik Kartı',
+    cardSub: 'Mühendislik B Blok Girişi',
+    cardMeta: 'GPS konumlu · Acil',
+    cardStatus: 'Kayıp',
   },
   {
-    id: 'filter',
-    step: '03 / 03',
-    badge: 'Akıllı Filtre & Yönetim',
-    title: 'Hızlıca Filtrele,\nGüvenle Teslim Et',
+    id: 'connect',
+    step: '3 / 3',
+    eyebrow: 'BİLDİRİM VE TESLİM',
+    title: 'Filtrele, yorum yaz,\nsahibine ulaştır.',
     description:
-      'Kategori, durum, fotoğraf ve GPS filtreleriyle aradığını saniyeler içinde bul; hesabınla kendi ilanlarını yönet.',
-    gradient: ['#08070B', '#16141C', '#26222E'],
-    accent: '#D4D4D8',
-    icon: 'shield-checkmark',
-    highlights: [
-      { icon: 'options-outline', text: 'Gelişmiş arama & sıralama' },
-      { icon: 'checkmark-done-outline', text: 'Tek dokunuşla "Teslim Edildi"' },
-    ],
-    previewTitle: 'Öğrenci Kimlik Kartı',
-    previewMeta: 'Sahibine ulaştırıldı',
-    previewTag: 'Teslim Edildi',
-    previewTagBg: '#F59E0B',
+      'Favorilere ekle, ilan altında "Bu Benim / Ben Buldum" bildirimi gönder ve teslim ettiğinde rozet kazan.',
+    icon: 'checkmark-done-outline',
+    accentDot: '#F59E0B',
+    cardTitle: 'Mavi Termos Matara',
+    cardSub: 'İletişim kuruldu ve teslim edildi',
+    cardMeta: '+30 Kampüs Puanı',
+    cardStatus: 'Teslim',
   },
 ];
 
@@ -105,7 +87,6 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
   const scrollX = useRef(new Animated.Value(0)).current;
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const currentSlide = SLIDES[activeIndex];
   const isLast = activeIndex === SLIDES.length - 1;
 
   const handleMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -127,30 +108,16 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
 
   return (
     <View style={styles.root}>
-      <LinearGradient
-        colors={currentSlide.gradient}
-        start={{ x: 0.1, y: 0 }}
-        end={{ x: 0.9, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-
-      {/* Dekoratif ışık halkaları */}
-      <View style={styles.orbTop} />
-      <View style={styles.orbBottom} />
-
-      {/* Üst Bar: Marka + Adım Göstergesi */}
+      {/* Minimalist Üst Bar */}
       <View style={[styles.topBar, { paddingTop: insets.top + 14 }]}>
-        <View style={styles.brandChip}>
-          <Image source={APP_LOGO} style={styles.brandChipLogo} resizeMode="cover" />
-          <Text style={styles.brandChipText}>KampüsBul</Text>
+        <View style={styles.brandRow}>
+          <Image source={APP_LOGO} style={styles.brandLogo} resizeMode="cover" />
+          <Text style={styles.brandText}>KampüsBul</Text>
         </View>
-
-        <View style={styles.stepPill}>
-          <Text style={styles.stepPillText}>{currentSlide.step}</Text>
-        </View>
+        <Text style={styles.stepText}>{SLIDES[activeIndex].step}</Text>
       </View>
 
-      {/* Kaydırılabilir 3 Tanıtım Ekranı */}
+      {/* 3 Ekranlı Yatay Tanıtım */}
       <Animated.FlatList
         ref={listRef}
         data={SLIDES}
@@ -167,122 +134,92 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
         )}
         renderItem={({ item }) => (
           <View style={[styles.slide, { width }]}>
-            {/* Görsel Vitrin Kartı */}
-            <View style={styles.visualStage}>
-              <View style={styles.glassOuter}>
-                <View style={[styles.iconHalo, { borderColor: `${item.accent}66` }]}>
-                  <View style={[styles.iconCore, { backgroundColor: `${item.accent}2B` }]}>
-                    <Ionicons name={item.icon} size={52} color={COLORS.white} />
-                  </View>
+            {/* Sade Örnek İlan Kartı Çerçevesi (Papara Kart Vitrin Stili) */}
+            <View style={styles.showcaseCard}>
+              <View style={styles.showcaseTop}>
+                <View style={styles.iconWrap}>
+                  <Ionicons name={item.icon} size={22} color="#FFFFFF" />
                 </View>
+                <View style={styles.statusChip}>
+                  <View style={[styles.statusDot, { backgroundColor: item.accentDot }]} />
+                  <Text style={styles.statusChipText}>{item.cardStatus}</Text>
+                </View>
+              </View>
 
-                {/* Mini Canlı Önizleme Kartı */}
-                <View style={styles.previewCard}>
-                  <View style={styles.previewCardTop}>
-                    <View style={[styles.previewTag, { backgroundColor: item.previewTagBg }]}>
-                      <Text style={styles.previewTagText}>{item.previewTag}</Text>
-                    </View>
-                    <Text style={styles.previewStep}>{item.step}</Text>
-                  </View>
-                  <Text style={styles.previewTitle}>{item.previewTitle}</Text>
-                  <View style={styles.previewMetaRow}>
-                    <Ionicons name="location-outline" size={13} color="#CBD5E1" />
-                    <Text style={styles.previewMeta}>{item.previewMeta}</Text>
-                  </View>
-                </View>
+              <View style={styles.showcaseBottom}>
+                <Text style={styles.cardTitle}>{item.cardTitle}</Text>
+                <Text style={styles.cardSub}>{item.cardSub}</Text>
+                <View style={styles.cardDivider} />
+                <Text style={styles.cardMeta}>{item.cardMeta}</Text>
               </View>
             </View>
 
-            {/* Başlık & Açıklama */}
-            <View style={styles.copyBlock}>
-              <View style={styles.badgePill}>
-                <View style={[styles.badgeDot, { backgroundColor: item.accent }]} />
-                <Text style={styles.badgeText}>{item.badge}</Text>
-              </View>
-
+            {/* Büyük Editoryal Tipografi */}
+            <View style={styles.copy}>
+              <Text style={styles.eyebrow}>{item.eyebrow}</Text>
               <Text style={styles.title}>{item.title}</Text>
               <Text style={styles.description}>{item.description}</Text>
-
-              <View style={styles.highlightsWrap}>
-                {item.highlights.map((h) => (
-                  <View key={h.text} style={styles.highlightRow}>
-                    <View style={styles.highlightIcon}>
-                      <Ionicons name={h.icon} size={15} color={item.accent} />
-                    </View>
-                    <Text style={styles.highlightText}>{h.text}</Text>
-                  </View>
-                ))}
-              </View>
             </View>
           </View>
         )}
       />
 
-      {/* Alt Kontroller: Nokta Göstergesi + Aksiyon Butonu */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 18) + 12 }]}>
+      {/* Alt Kontroller: Çizgi Göstergesi + Atla / İleri */}
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 18) + 10 }]}>
         <View style={styles.dotsRow}>
           {SLIDES.map((slide, idx) => {
             const inputRange = [(idx - 1) * width, idx * width, (idx + 1) * width];
-            const dotWidth = scrollX.interpolate({
+            const barWidth = scrollX.interpolate({
               inputRange,
               outputRange: [8, 28, 8],
               extrapolate: 'clamp',
             });
-            const dotOpacity = scrollX.interpolate({
+            const barOpacity = scrollX.interpolate({
               inputRange,
-              outputRange: [0.35, 1, 0.35],
+              outputRange: [0.28, 1, 0.28],
               extrapolate: 'clamp',
             });
             return (
               <Animated.View
                 key={slide.id}
-                style={[styles.dot, { width: dotWidth, opacity: dotOpacity }]}
+                style={[styles.dot, { width: barWidth, opacity: barOpacity }]}
               />
             );
           })}
         </View>
 
         {isLast ? (
-          <>
+          <View style={styles.lastActions}>
             <Pressable
-              style={({ pressed }) => [styles.ctaBtn, pressed && styles.ctaBtnPressed]}
+              style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
               onPress={handleNext}
             >
-              <Text style={styles.ctaText}>Keşfetmeye Başla</Text>
-              <Ionicons name="rocket-outline" size={19} color={COLORS.darkBg} />
+              <Text style={styles.primaryBtnText}>Keşfetmeye Başla</Text>
             </Pressable>
 
-            <Pressable style={styles.authShortcut} onPress={() => onComplete(true)}>
-              <Text style={styles.authShortcutText}>
-                Hemen ilan eklemek ister misin?{' '}
-                <Text style={styles.authShortcutBold}>Giriş Yap / Kayıt Ol</Text>
+            <Pressable style={styles.authLink} onPress={() => onComplete(true)}>
+              <Text style={styles.authLinkText}>
+                Hesabınla devam et · <Text style={styles.authLinkBold}>Giriş Yap / Kayıt Ol</Text>
               </Text>
             </Pressable>
-          </>
+          </View>
         ) : (
-          <>
-            <View style={styles.actionRow}>
-              <Pressable
-                style={({ pressed }) => [styles.skipBottomBtn, pressed && styles.ctaBtnPressed]}
-                onPress={() => onComplete(false)}
-              >
-                <Text style={styles.skipBottomText}>Atla</Text>
-              </Pressable>
+          <View style={styles.actionRow}>
+            <Pressable
+              style={({ pressed }) => [styles.skipBtn, pressed && styles.pressed]}
+              onPress={() => onComplete(false)}
+            >
+              <Text style={styles.skipBtnText}>Atla</Text>
+            </Pressable>
 
-              <Pressable
-                style={({ pressed }) => [
-                  styles.ctaBtn,
-                  styles.nextBtnFlex,
-                  pressed && styles.ctaBtnPressed,
-                ]}
-                onPress={handleNext}
-              >
-                <Text style={styles.ctaText}>İleri</Text>
-                <Ionicons name="arrow-forward" size={19} color={COLORS.darkBg} />
-              </Pressable>
-            </View>
-            <View style={styles.authShortcutSpacer} />
-          </>
+            <Pressable
+              style={({ pressed }) => [styles.primaryBtn, styles.nextFlex, pressed && styles.pressed]}
+              onPress={handleNext}
+            >
+              <Text style={styles.primaryBtnText}>İleri</Text>
+              <Ionicons name="arrow-forward" size={18} color="#000000" />
+            </Pressable>
+          </View>
         )}
       </View>
     </View>
@@ -292,280 +229,195 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: COLORS.darkBg,
-  },
-  orbTop: {
-    position: 'absolute',
-    top: -80,
-    right: -70,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  orbBottom: {
-    position: 'absolute',
-    bottom: -100,
-    left: -80,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+    backgroundColor: '#000000',
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.xl,
-    paddingBottom: SPACING.sm,
+    paddingBottom: 12,
   },
-  brandChip: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
-    paddingLeft: 6,
-    paddingRight: 13,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
+    gap: 10,
   },
-  brandChipLogo: {
-    width: 24,
-    height: 24,
+  brandLogo: {
+    width: 28,
+    height: 28,
     borderRadius: 7,
   },
-  brandChipText: {
-    color: COLORS.white,
+  brandText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  stepText: {
+    color: '#71717A',
     fontSize: 13,
-    fontWeight: '800',
-  },
-  stepPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-  },
-  stepPillText: {
-    color: COLORS.white,
-    fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   slide: {
     flex: 1,
     paddingHorizontal: SPACING.xl,
     justifyContent: 'center',
+    gap: 36,
   },
-  visualStage: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 26,
-  },
-  glassOuter: {
-    width: '100%',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  showcaseCard: {
+    backgroundColor: '#111113',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: RADIUS.xxl,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    gap: 20,
+    borderColor: '#232327',
+    borderRadius: RADIUS.xl,
+    padding: 22,
+    gap: 28,
   },
-  iconHalo: {
-    width: 112,
-    height: 112,
-    borderRadius: 36,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-  },
-  iconCore: {
-    width: 84,
-    height: 84,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewCard: {
-    width: '100%',
-    backgroundColor: 'rgba(15, 23, 42, 0.52)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-    borderRadius: RADIUS.lg,
-    padding: SPACING.md,
-    gap: 6,
-  },
-  previewCardTop: {
+  showcaseTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  previewTag: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
-  },
-  previewTagText: {
-    color: COLORS.white,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  previewStep: {
-    color: 'rgba(255, 255, 255, 0.65)',
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  previewTitle: {
-    color: COLORS.white,
-    fontSize: 15,
-    fontWeight: '800',
-    marginTop: 2,
-  },
-  previewMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  previewMeta: {
-    color: '#CBD5E1',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  copyBlock: {
-    gap: 10,
-  },
-  badgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-  badgeDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  badgeText: {
-    color: COLORS.white,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  title: {
-    fontSize: 29,
-    fontWeight: '900',
-    color: COLORS.white,
-    lineHeight: 35,
-    letterSpacing: -0.6,
-  },
-  description: {
-    fontSize: 14,
-    color: 'rgba(241, 245, 249, 0.88)',
-    lineHeight: 21,
-  },
-  highlightsWrap: {
-    marginTop: 6,
-    gap: 8,
-  },
-  highlightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  highlightIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+  iconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#1C1C20',
+    borderWidth: 1,
+    borderColor: '#2A2A30',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  highlightText: {
-    color: COLORS.white,
-    fontSize: 13,
+  statusChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#1C1C20',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.full,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  statusChipText: {
+    color: '#E4E4E7',
+    fontSize: 11,
     fontWeight: '600',
+  },
+  showcaseBottom: {
+    gap: 4,
+  },
+  cardTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
+  cardSub: {
+    color: '#A1A1AA',
+    fontSize: 13,
+  },
+  cardDivider: {
+    height: 1,
+    backgroundColor: '#232327',
+    marginVertical: 10,
+  },
+  cardMeta: {
+    color: '#71717A',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  copy: {
+    gap: 10,
+  },
+  eyebrow: {
+    color: '#71717A',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.4,
+  },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 32,
+    fontWeight: '800',
+    lineHeight: 38,
+    letterSpacing: -0.9,
+  },
+  description: {
+    color: '#A1A1AA',
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 2,
   },
   bottomBar: {
     paddingHorizontal: SPACING.xl,
-    gap: 14,
+    gap: 20,
   },
   dotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
+    gap: 6,
   },
   dot: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: COLORS.white,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#FFFFFF',
   },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  skipBottomBtn: {
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-    borderRadius: RADIUS.lg,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+  skipBtn: {
+    height: 52,
+    paddingHorizontal: 22,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: '#27272A',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  skipBottomText: {
-    color: COLORS.white,
+  skipBtnText: {
+    color: '#A1A1AA',
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
   },
-  nextBtnFlex: {
+  nextFlex: {
     flex: 1,
   },
-  ctaBtn: {
+  primaryBtn: {
+    height: 52,
+    borderRadius: RADIUS.full,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.white,
-    paddingVertical: 16,
-    borderRadius: RADIUS.lg,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 14,
-    elevation: 6,
   },
-  ctaBtnPressed: {
-    opacity: 0.92,
-    transform: [{ scale: 0.985 }],
+  primaryBtnText: {
+    color: '#000000',
+    fontSize: 15,
+    fontWeight: '800',
   },
-  ctaText: {
-    color: COLORS.darkBg,
-    fontSize: 16,
-    fontWeight: '900',
+  lastActions: {
+    gap: 12,
   },
-  authShortcut: {
+  authLink: {
     alignItems: 'center',
     paddingVertical: 4,
   },
-  authShortcutText: {
-    color: 'rgba(226, 232, 240, 0.85)',
-    fontSize: 12,
-    fontWeight: '500',
+  authLinkText: {
+    color: '#71717A',
+    fontSize: 13,
   },
-  authShortcutBold: {
-    color: COLORS.white,
-    fontWeight: '800',
-    textDecorationLine: 'underline',
+  authLinkBold: {
+    color: '#FFFFFF',
+    fontWeight: '700',
   },
-  authShortcutSpacer: {
-    height: 24,
+  pressed: {
+    opacity: 0.82,
   },
 });

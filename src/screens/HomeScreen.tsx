@@ -12,12 +12,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import {
   FilterModal,
@@ -32,7 +31,6 @@ import { useTheme } from '../context/ThemeContext';
 import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { RADIUS, SPACING } from '../theme/theme';
 import { ITEM_CATEGORIES } from '../types/item';
-import { getCategoryIcon, getInitials } from '../utils/formatters';
 import { calculateDistanceMeters } from '../utils/geo';
 
 type HomeNavProp = CompositeNavigationProp<
@@ -46,21 +44,19 @@ const FILTER_TABS: { key: FilterTab; label: string }[] = [
   { key: 'all', label: 'Tümü' },
   { key: 'lost', label: 'Kayıp' },
   { key: 'found', label: 'Bulunan' },
-  { key: 'resolved', label: 'Teslim Edildi' },
+  { key: 'resolved', label: 'Teslim' },
 ];
 
 export function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<HomeNavProp>();
-  const { colors, gradients, isDark, toggleTheme } = useTheme();
-  const { user, displayName } = useAuth();
+  const { colors, isDark, toggleTheme } = useTheme();
+  const { user } = useAuth();
   const { items, loading, refreshing, error, refreshItems } = useItems();
   const {
     isSaved,
     toggleSave,
     unreadCount,
     userCoords,
-    userLocationLabel,
     locatingNearby,
     enableNearbyLocation,
     clearNearbyLocation,
@@ -75,8 +71,7 @@ export function HomeScreen() {
   const [onlyWithGps, setOnlyWithGps] = useState(false);
   const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
-
-  const firstName = displayName.split(' ')[0] || 'Öğrenci';
+  const [layoutMode, setLayoutMode] = useState<'grid' | 'list'>('grid');
 
   const stats = useMemo(() => {
     const lostCount = items.filter((i) => i.type === 'lost' && i.status === 'open').length;
@@ -153,9 +148,7 @@ export function HomeScreen() {
     } catch (err) {
       Alert.alert(
         'Kaydedilemedi',
-        err instanceof Error
-          ? err.message
-          : 'İlan kaydedilirken hata oluştu. Supabase SQL güncellemesinin çalıştırıldığından emin olun.'
+        err instanceof Error ? err.message : 'İlan kaydedilirken hata oluştu.'
       );
     }
   };
@@ -204,7 +197,6 @@ export function HomeScreen() {
       if (sortBy === 'title') {
         return a.title.localeCompare(b.title, 'tr');
       }
-      // Varsayılan: Acil + Aktif olanlar üstte, sonra en yeni
       const aBoost = a.is_urgent && a.status === 'open' ? 1 : 0;
       const bBoost = b.is_urgent && b.status === 'open' ? 1 : 0;
       if (aBoost !== bBoost) return bBoost - aBoost;
@@ -226,7 +218,7 @@ export function HomeScreen() {
     if (!user) {
       navigation.navigate('Auth', {
         initialMode: 'login',
-        reason: 'Yeni ilan eklemek için hesabınıza giriş yapın veya saniyeler içinde kayıt olun.',
+        reason: 'Yeni ilan eklemek için giriş yap veya hesap oluştur.',
         redirectToTab: 'CreateTab',
       });
       return;
@@ -238,10 +230,59 @@ export function HomeScreen() {
     await Promise.all([refreshItems(true), refreshNotifications()]);
   };
 
+  const isNearbyActive = Boolean(userCoords && sortBy === 'nearest');
+
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top']}>
+      {/* Sade Üst Navigasyon Barı (Papara / Vinted çizgisi) */}
+      <View style={styles.topBar}>
+        <View style={styles.brandGroup}>
+          <Image source={APP_LOGO} style={styles.logoMark} resizeMode="cover" />
+          <Text style={[styles.brandName, { color: colors.text }]}>KampüsBul</Text>
+        </View>
+
+        <View style={styles.topActions}>
+          <Pressable
+            style={[styles.iconBtn, { backgroundColor: colors.surface }]}
+            onPress={toggleTheme}
+            hitSlop={6}
+          >
+            <Ionicons
+              name={isDark ? 'sunny-outline' : 'moon-outline'}
+              size={19}
+              color={colors.text}
+            />
+          </Pressable>
+
+          <Pressable
+            style={[styles.iconBtn, { backgroundColor: colors.surface }]}
+            onPress={() => navigation.navigate('Notifications')}
+            hitSlop={6}
+          >
+            <Ionicons name="notifications-outline" size={19} color={colors.text} />
+            {unreadCount > 0 ? (
+              <View style={[styles.bellDot, { borderColor: colors.background }]} />
+            ) : null}
+          </Pressable>
+
+          {!user ? (
+            <Pressable
+              style={[styles.loginBtn, { backgroundColor: colors.primary }]}
+              onPress={() => navigation.navigate('Auth', { initialMode: 'login' })}
+            >
+              <Text style={[styles.loginBtnText, { color: colors.primaryOnPrimary }]}>
+                Giriş
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
+
       <FlatList
+        key={layoutMode}
         data={filteredItems}
+        numColumns={layoutMode === 'grid' ? 2 : 1}
+        columnWrapperStyle={layoutMode === 'grid' ? styles.gridRow : undefined}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -254,344 +295,225 @@ export function HomeScreen() {
           />
         }
         ListHeaderComponent={
-          <View>
-            {/* Modern Gradyan Üst Alan */}
-            <LinearGradient
-              colors={gradients.hero}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={[styles.hero, { paddingTop: insets.top + 14 }]}
-            >
-              <View style={styles.heroOrb} />
-
-              <View style={styles.heroTopRow}>
-                <View style={styles.brandRow}>
-                  <View style={styles.brandIcon}>
-                    <Image source={APP_LOGO} style={styles.brandLogoImg} resizeMode="cover" />
-                  </View>
-                  <View>
-                    <Text style={styles.brandLabel}>KampüsBul</Text>
-                    <Text style={styles.heroSub}>
-                      {user ? `Hoş geldin, ${firstName}` : 'Giriş yapmadan ilanları keşfet'}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.headerActions}>
-                  {/* Karanlık / Aydınlık Tema Değiştirici */}
-                  <Pressable style={styles.headerIconBtn} onPress={toggleTheme} hitSlop={6}>
-                    <Ionicons
-                      name={isDark ? 'sunny' : 'moon'}
-                      size={18}
-                      color={isDark ? '#FDE047' : '#FFFFFF'}
-                    />
-                  </Pressable>
-
-                  {/* Bildirimler Zili */}
-                  <Pressable
-                    style={styles.headerIconBtn}
-                    onPress={() => navigation.navigate('Notifications')}
-                    hitSlop={6}
-                  >
-                    <Ionicons name="notifications-outline" size={19} color="#FFFFFF" />
-                    {unreadCount > 0 ? (
-                      <View style={styles.bellBadge}>
-                        <Text style={styles.bellBadgeText}>
-                          {unreadCount > 9 ? '9+' : unreadCount}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </Pressable>
-
-                  {user ? (
-                    <Pressable
-                      style={styles.avatarBtn}
-                      onPress={() => navigation.navigate('ProfileTab')}
-                    >
-                      <Text style={styles.avatarBtnText}>{getInitials(displayName)}</Text>
-                    </Pressable>
-                  ) : (
-                    <Pressable
-                      style={styles.loginPill}
-                      onPress={() => navigation.navigate('Auth', { initialMode: 'login' })}
-                    >
-                      <Ionicons name="log-in-outline" size={15} color="#FFFFFF" />
-                      <Text style={styles.loginPillText}>Giriş</Text>
-                    </Pressable>
-                  )}
-                </View>
-              </View>
-
-              {/* Tıklanabilir Özet Kartları */}
-              <View style={styles.statsRow}>
-                <Pressable
-                  style={[styles.statCard, activeFilter === 'lost' && styles.statCardActive]}
-                  onPress={() => setActiveFilter(activeFilter === 'lost' ? 'all' : 'lost')}
-                >
-                  <View style={[styles.statDot, { backgroundColor: '#FCA5A5' }]} />
-                  <Text style={styles.statValue}>{stats.lostCount}</Text>
-                  <Text style={styles.statLabel}>Aktif Kayıp</Text>
-                </Pressable>
-
-                <Pressable
-                  style={[styles.statCard, activeFilter === 'found' && styles.statCardActive]}
-                  onPress={() => setActiveFilter(activeFilter === 'found' ? 'all' : 'found')}
-                >
-                  <View style={[styles.statDot, { backgroundColor: '#6EE7B7' }]} />
-                  <Text style={styles.statValue}>{stats.foundCount}</Text>
-                  <Text style={styles.statLabel}>Bulunan</Text>
-                </Pressable>
-
-                <Pressable
-                  style={[
-                    styles.statCard,
-                    activeFilter === 'resolved' && styles.statCardActive,
-                  ]}
-                  onPress={() =>
-                    setActiveFilter(activeFilter === 'resolved' ? 'all' : 'resolved')
-                  }
-                >
-                  <View style={[styles.statDot, { backgroundColor: '#FCD34D' }]} />
-                  <Text style={styles.statValue}>{stats.resolvedCount}</Text>
-                  <Text style={styles.statLabel}>Teslim Edildi</Text>
-                </Pressable>
-              </View>
-            </LinearGradient>
-
-            {/* Yüzen Arama + Gelişmiş Filtre Barı */}
-            <View style={styles.controlsWrap}>
-              <View style={styles.searchBarRow}>
-                <View
-                  style={[
-                    styles.searchWrap,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: colors.border,
-                      shadowColor: colors.shadow,
-                    },
-                  ]}
-                >
-                  <Ionicons name="search-outline" size={19} color={colors.textMuted} />
-                  <TextInput
-                    style={[styles.searchInput, { color: colors.text }]}
-                    placeholder="Eşya, konum, ödül veya kategori ara..."
-                    placeholderTextColor={colors.textMuted}
-                    value={search}
-                    onChangeText={setSearch}
-                  />
-                  {search.length > 0 ? (
-                    <Pressable onPress={() => setSearch('')} hitSlop={8}>
-                      <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-                    </Pressable>
-                  ) : null}
-                </View>
-
-                <Pressable
-                  style={[
-                    styles.filterIconBtn,
-                    {
-                      backgroundColor:
-                        activeAdvancedCount > 0 ? colors.primary : colors.surface,
-                      borderColor: activeAdvancedCount > 0 ? colors.primary : colors.border,
-                      shadowColor: colors.shadow,
-                    },
-                  ]}
-                  onPress={() => setFilterModalOpen(true)}
-                >
-                  <Ionicons
-                    name="options-outline"
-                    size={21}
-                    color={activeAdvancedCount > 0 ? colors.primaryOnPrimary : colors.text}
-                  />
-                  {activeAdvancedCount > 0 ? (
-                    <View style={[styles.filterBadge, { borderColor: colors.surface }]}>
-                      <Text style={styles.filterBadgeText}>{activeAdvancedCount}</Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              </View>
-
-              {/* Hızlı GPS Yakınımdakiler + Acil Şeridi */}
-              <View style={styles.quickActionRow}>
-                <Pressable
-                  style={[
-                    styles.nearbyBtn,
-                    {
-                      backgroundColor:
-                        userCoords && sortBy === 'nearest' ? colors.found : colors.surface,
-                      borderColor:
-                        userCoords && sortBy === 'nearest' ? colors.found : colors.border,
-                    },
-                  ]}
-                  onPress={handleToggleNearby}
-                  disabled={locatingNearby}
-                >
-                  {locatingNearby ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : (
-                    <Ionicons
-                      name="navigate"
-                      size={15}
-                      color={userCoords && sortBy === 'nearest' ? '#FFFFFF' : colors.foundText}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      styles.nearbyBtnText,
-                      {
-                        color:
-                          userCoords && sortBy === 'nearest' ? '#FFFFFF' : colors.text,
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {locatingNearby
-                      ? 'GPS Alınıyor...'
-                      : userCoords && sortBy === 'nearest'
-                        ? `Yakınımdakiler (${userLocationLabel ?? 'Aktif'})`
-                        : 'Yakınımdakiler (GPS)'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  style={[
-                    styles.urgentToggleBtn,
-                    {
-                      backgroundColor: onlyUrgent ? colors.lost : colors.surface,
-                      borderColor: onlyUrgent ? colors.lost : colors.border,
-                    },
-                  ]}
-                  onPress={() => setOnlyUrgent((prev) => !prev)}
-                >
-                  <Ionicons
-                    name="flash"
-                    size={14}
-                    color={onlyUrgent ? '#FFFFFF' : colors.lostText}
-                  />
-                  <Text
-                    style={[
-                      styles.urgentToggleText,
-                      { color: onlyUrgent ? '#FFFFFF' : colors.lostText },
-                    ]}
-                  >
-                    Acil
-                  </Text>
-                </Pressable>
-              </View>
-
-              {/* Hızlı Durum / Tür Sekmeleri */}
-              <View style={styles.filterRow}>
-                {FILTER_TABS.map((tab) => {
-                  const active = activeFilter === tab.key;
-                  return (
-                    <Pressable
-                      key={tab.key}
-                      style={[
-                        styles.filterPill,
-                        { backgroundColor: colors.surface, borderColor: colors.border },
-                        active && {
-                          backgroundColor: colors.primary,
-                          borderColor: colors.primary,
-                        },
-                      ]}
-                      onPress={() => setActiveFilter(tab.key)}
-                    >
-                      <Text
-                        style={[
-                          styles.filterPillText,
-                          { color: active ? colors.primaryOnPrimary : colors.textSecondary },
-                        ]}
-                      >
-                        {tab.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              {/* İkonlu Kategori Şeridi */}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.categoryScroll}
-              >
-                {['Tümü', ...ITEM_CATEGORIES].map((cat) => {
-                  const active = selectedCategory === cat;
-                  return (
-                    <Pressable
-                      key={cat}
-                      style={[
-                        styles.catChip,
-                        { backgroundColor: colors.surface, borderColor: colors.border },
-                        active && {
-                          backgroundColor: colors.primary,
-                          borderColor: colors.primary,
-                        },
-                      ]}
-                      onPress={() => setSelectedCategory(cat)}
-                    >
-                      {cat !== 'Tümü' ? (
-                        <Ionicons
-                          name={getCategoryIcon(cat)}
-                          size={13}
-                          color={active ? colors.primaryOnPrimary : colors.textSecondary}
-                        />
-                      ) : null}
-                      <Text
-                        style={[
-                          styles.catChipText,
-                          { color: active ? colors.primaryOnPrimary : colors.textSecondary },
-                        ]}
-                      >
-                        {cat}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-
-              {/* Sonuç Sayısı & Temizle */}
-              <View style={styles.resultsBar}>
-                <Text style={[styles.resultsText, { color: colors.textMuted }]}>
-                  {filteredItems.length} ilan listeleniyor
-                  {sortBy === 'nearest' ? ' • En Yakın' : ''}
-                  {onlyUrgent ? ' • Acil' : ''}
-                  {onlyWithPhoto ? ' • Fotoğraflı' : ''}
-                  {onlyWithGps ? ' • GPS' : ''}
-                </Text>
-                {activeAdvancedCount > 0 || search.length > 0 ? (
-                  <Pressable onPress={resetAllFilters}>
-                    <Text style={[styles.clearLink, { color: colors.primary }]}>
-                      Filtreleri Temizle
-                    </Text>
+          <View style={styles.headerContainer}>
+            {/* Sade Arama + Filtre Çubuğu */}
+            <View style={styles.searchRow}>
+              <View style={[styles.searchBox, { backgroundColor: colors.surface }]}>
+                <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+                <TextInput
+                  style={[styles.searchInput, { color: colors.text }]}
+                  placeholder="Eşya, konum veya kategori ara"
+                  placeholderTextColor={colors.textMuted}
+                  value={search}
+                  onChangeText={setSearch}
+                />
+                {search.length > 0 ? (
+                  <Pressable onPress={() => setSearch('')} hitSlop={8}>
+                    <Ionicons name="close-circle" size={17} color={colors.textMuted} />
                   </Pressable>
                 ) : null}
               </View>
 
-              {error ? (
-                <View style={[styles.errorBanner, { backgroundColor: colors.lostSoft }]}>
-                  <Ionicons name="cloud-offline-outline" size={20} color={colors.lostText} />
-                  <View style={styles.errorBannerBody}>
-                    <Text style={[styles.errorTitle, { color: colors.lostText }]}>
-                      İlanlar yüklenemedi
-                    </Text>
-                    <Text style={[styles.errorSub, { color: colors.lostText }]}>{error}</Text>
-                  </View>
-                  <Pressable
-                    style={[styles.retryBtn, { backgroundColor: colors.lost }]}
-                    onPress={() => refreshItems(false)}
-                  >
-                    <Text style={styles.retryBtnText}>Tekrar</Text>
-                  </Pressable>
-                </View>
-              ) : null}
+              <Pressable
+                style={[
+                  styles.filterBtn,
+                  {
+                    backgroundColor: activeAdvancedCount > 0 ? colors.primary : colors.surface,
+                  },
+                ]}
+                onPress={() => setFilterModalOpen(true)}
+              >
+                <Ionicons
+                  name="options-outline"
+                  size={20}
+                  color={activeAdvancedCount > 0 ? colors.primaryOnPrimary : colors.text}
+                />
+                {activeAdvancedCount > 0 ? (
+                  <View style={[styles.filterDot, { borderColor: colors.background }]} />
+                ) : null}
+              </Pressable>
             </View>
+
+            {/* Alt Çizgili Durum Sekmeleri (Airbnb / X / Papara tarzı) */}
+            <View style={[styles.tabBar, { borderBottomColor: colors.borderLight }]}>
+              {FILTER_TABS.map((tab) => {
+                const active = activeFilter === tab.key;
+                const count =
+                  tab.key === 'all'
+                    ? items.length
+                    : tab.key === 'lost'
+                      ? stats.lostCount
+                      : tab.key === 'found'
+                        ? stats.foundCount
+                        : stats.resolvedCount;
+                return (
+                  <Pressable
+                    key={tab.key}
+                    style={[
+                      styles.tabItem,
+                      active && { borderBottomColor: colors.primary },
+                    ]}
+                    onPress={() => setActiveFilter(tab.key)}
+                  >
+                    <Text
+                      style={[
+                        styles.tabText,
+                        { color: active ? colors.text : colors.textMuted },
+                        active && styles.tabTextActive,
+                      ]}
+                    >
+                      {tab.label}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.tabCount,
+                        { color: active ? colors.textSecondary : colors.textMuted },
+                      ]}
+                    >
+                      {count}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Yatay Hızlı Filtreler (Yakınımdakiler, Acil + Kategoriler) */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsScroll}
+            >
+              <Pressable
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: isNearbyActive ? colors.primary : colors.surface,
+                    borderColor: isNearbyActive ? colors.primary : colors.border,
+                  },
+                ]}
+                onPress={handleToggleNearby}
+                disabled={locatingNearby}
+              >
+                {locatingNearby ? (
+                  <ActivityIndicator size="small" color={colors.text} />
+                ) : (
+                  <Ionicons
+                    name="navigate-outline"
+                    size={13}
+                    color={isNearbyActive ? colors.primaryOnPrimary : colors.text}
+                  />
+                )}
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: isNearbyActive ? colors.primaryOnPrimary : colors.text },
+                  ]}
+                >
+                  Yakınımda
+                </Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: onlyUrgent ? colors.lost : colors.surface,
+                    borderColor: onlyUrgent ? colors.lost : colors.border,
+                  },
+                ]}
+                onPress={() => setOnlyUrgent((prev) => !prev)}
+              >
+                <View
+                  style={[
+                    styles.urgentDot,
+                    { backgroundColor: onlyUrgent ? '#FFFFFF' : colors.lost },
+                  ]}
+                />
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: onlyUrgent ? '#FFFFFF' : colors.text },
+                  ]}
+                >
+                  Acil
+                </Text>
+              </Pressable>
+
+              <View style={[styles.chipDivider, { backgroundColor: colors.border }]} />
+
+              {['Tümü', ...ITEM_CATEGORIES].map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <Pressable
+                    key={cat}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active ? colors.primary : 'transparent',
+                        borderColor: active ? colors.primary : colors.border,
+                      },
+                    ]}
+                    onPress={() => setSelectedCategory(cat)}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? colors.primaryOnPrimary : colors.textSecondary },
+                      ]}
+                    >
+                      {cat}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {/* Sonuç Özeti + Izgara/Liste Geçişi */}
+            <View style={styles.toolbarRow}>
+              <Text style={[styles.toolbarText, { color: colors.textMuted }]}>
+                {filteredItems.length} ilan
+                {isNearbyActive ? ' · En yakın' : ''}
+                {onlyUrgent ? ' · Acil' : ''}
+              </Text>
+
+              <View style={styles.toolbarRight}>
+                {activeAdvancedCount > 0 || search.length > 0 ? (
+                  <Pressable onPress={resetAllFilters} hitSlop={8}>
+                    <Text style={[styles.clearText, { color: colors.text }]}>Temizle</Text>
+                  </Pressable>
+                ) : null}
+
+                <Pressable
+                  style={[styles.layoutToggle, { backgroundColor: colors.surface }]}
+                  onPress={() => setLayoutMode((m) => (m === 'grid' ? 'list' : 'grid'))}
+                  hitSlop={6}
+                >
+                  <Ionicons
+                    name={layoutMode === 'grid' ? 'list-outline' : 'grid-outline'}
+                    size={16}
+                    color={colors.text}
+                  />
+                </Pressable>
+              </View>
+            </View>
+
+            {error ? (
+              <View style={[styles.errorRow, { backgroundColor: colors.lostSoft }]}>
+                <Text style={[styles.errorText, { color: colors.lostText }]} numberOfLines={2}>
+                  {error}
+                </Text>
+                <Pressable onPress={() => refreshItems(false)}>
+                  <Text style={[styles.retryText, { color: colors.lostText }]}>Yenile</Text>
+                </Pressable>
+              </View>
+            ) : null}
           </View>
         }
         renderItem={({ item }) => (
-          <View style={styles.cardHorizontalPad}>
+          <View style={layoutMode === 'grid' ? styles.gridCol : undefined}>
             <ItemCard
               item={item}
+              variant={layoutMode}
               isMine={Boolean(user && item.user_id === user.id)}
               saved={isSaved(item.id)}
               onToggleSave={() => handleCardToggleSave(item.id)}
@@ -602,33 +524,24 @@ export function HomeScreen() {
         )}
         ListEmptyComponent={
           loading ? (
-            <View style={styles.centerState}>
-              <ActivityIndicator size="large" color={colors.primary} />
-              <Text style={[styles.stateSub, { color: colors.textSecondary }]}>
-                Kampüs ilanları yükleniyor...
-              </Text>
+            <View style={styles.emptyBox}>
+              <ActivityIndicator size="small" color={colors.text} />
+              <Text style={[styles.emptySub, { color: colors.textMuted }]}>Yükleniyor...</Text>
             </View>
           ) : (
-            <View style={styles.centerState}>
-              <View style={[styles.emptyIconCircle, { backgroundColor: colors.primarySoft }]}>
-                <Ionicons name="search-outline" size={32} color={colors.primaryDark} />
-              </View>
-              <Text style={[styles.stateTitle, { color: colors.text }]}>
-                Eşleşen ilan bulunamadı
+            <View style={styles.emptyBox}>
+              <Ionicons name="search-outline" size={32} color={colors.textMuted} />
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>İlan bulunamadı</Text>
+              <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                Filtrelerini değiştir veya yeni bir ilan ekle.
               </Text>
-              <Text style={[styles.stateSub, { color: colors.textSecondary }]}>
-                Farklı bir filtre deneyebilir veya kampüste ilk ilanı sen paylaşabilirsin.
-              </Text>
-              <Pressable style={styles.emptyCtaWrap} onPress={handleOpenCreate}>
-                <LinearGradient
-                  colors={gradients.primaryBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.emptyCta}
-                >
-                  <Ionicons name="add-circle-outline" size={18} color="#FFFFFF" />
-                  <Text style={styles.emptyCtaText}>Yeni İlan Oluştur</Text>
-                </LinearGradient>
+              <Pressable
+                style={[styles.emptyBtn, { backgroundColor: colors.primary }]}
+                onPress={handleOpenCreate}
+              >
+                <Text style={[styles.emptyBtnText, { color: colors.primaryOnPrimary }]}>
+                  Yeni İlan Oluştur
+                </Text>
               </Pressable>
             </View>
           )
@@ -655,7 +568,7 @@ export function HomeScreen() {
         onReset={resetAllFilters}
         resultCount={filteredItems.length}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -663,377 +576,241 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  listContent: {
-    paddingBottom: 32,
-  },
-  hero: {
-    paddingHorizontal: SPACING.lg,
-    paddingBottom: 42,
-    borderBottomLeftRadius: RADIUS.xxl,
-    borderBottomRightRadius: RADIUS.xxl,
-    overflow: 'hidden',
-  },
-  heroOrb: {
-    position: 'absolute',
-    top: -40,
-    right: -40,
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: 'rgba(255, 255, 255, 0.06)',
-  },
-  heroTopRow: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: SPACING.lg,
-    gap: 8,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 8,
+    paddingBottom: 10,
   },
-  brandRow: {
+  brandGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    flex: 1,
   },
-  brandIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.34)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  logoMark: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
   },
-  brandLogoImg: {
-    width: '100%',
-    height: '100%',
+  brandName: {
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: -0.6,
   },
-  brandLabel: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: -0.4,
-  },
-  heroSub: {
-    fontSize: 11,
-    color: '#A1A1AA',
-    fontWeight: '500',
-    marginTop: 1,
-  },
-  headerActions: {
+  topActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 8,
   },
-  headerIconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.24)',
+  iconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
-  bellBadge: {
+  bellDot: {
     position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: '#EF4444',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 1.5,
-    borderColor: '#09090B',
-  },
-  bellBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '900',
-  },
-  avatarBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.22)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  loginPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.34)',
-    paddingHorizontal: 11,
-    height: 38,
-    borderRadius: 13,
-  },
-  loginPillText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    borderRadius: RADIUS.lg,
-    paddingVertical: 11,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-  },
-  statCardActive: {
-    backgroundColor: 'rgba(255,255,255,0.26)',
-    borderColor: '#FFFFFF',
-  },
-  statDot: {
+    top: 7,
+    right: 8,
     width: 8,
     height: 8,
     borderRadius: 4,
-    marginBottom: 4,
+    backgroundColor: '#E11D48',
+    borderWidth: 1.5,
   },
-  statValue: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#FFFFFF',
+  loginBtn: {
+    paddingHorizontal: 14,
+    height: 36,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#D4D4D8',
-    marginTop: 1,
+  loginBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
-  controlsWrap: {
+  listContent: {
     paddingHorizontal: SPACING.lg,
-    marginTop: -24,
-    marginBottom: SPACING.md,
+    paddingBottom: 32,
   },
-  searchBarRow: {
+  headerContainer: {
+    marginBottom: 8,
+  },
+  searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginBottom: 10,
+    gap: 8,
+    marginTop: 4,
+    marginBottom: 14,
   },
-  searchWrap: {
+  searchBox: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: RADIUS.lg,
+    height: 44,
+    borderRadius: RADIUS.full,
     paddingHorizontal: 14,
-    height: 50,
-    borderWidth: 1,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 5,
   },
   searchInput: {
     flex: 1,
     fontSize: 14,
   },
-  filterIconBtn: {
-    width: 50,
-    height: 50,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
+  filterBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 5,
+    position: 'relative',
   },
-  filterBadge: {
+  filterDot: {
     position: 'absolute',
-    top: -5,
-    right: -5,
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#EF4444',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 2,
+    top: 8,
+    right: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#E11D48',
+    borderWidth: 1.5,
   },
-  filterBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  quickActionRow: {
+  tabBar: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 10,
+    borderBottomWidth: 1,
+    marginBottom: 12,
   },
-  nearbyBtn: {
+  tabItem: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
+    gap: 4,
     paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
-  nearbyBtnText: {
-    fontSize: 12,
+  tabText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  tabTextActive: {
     fontWeight: '800',
-    flexShrink: 1,
   },
-  urgentToggleBtn: {
+  tabCount: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  chipsScroll: {
+    gap: 8,
+    paddingVertical: 4,
+    alignItems: 'center',
+  },
+  chip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-  },
-  urgentToggleText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 7,
-    marginBottom: SPACING.sm,
-  },
-  filterPill: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  filterPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  categoryScroll: {
-    gap: 8,
-    paddingVertical: 6,
-  },
-  catChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    height: 34,
     borderRadius: RADIUS.full,
     borderWidth: 1,
   },
-  catChipText: {
+  chipText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  resultsBar: {
+  urgentDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  chipDivider: {
+    width: 1,
+    height: 18,
+    marginHorizontal: 2,
+  },
+  toolbarRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 8,
-    paddingHorizontal: 2,
+    marginTop: 12,
+    marginBottom: 8,
   },
-  resultsText: {
+  toolbarText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  clearLink: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  cardHorizontalPad: {
-    paddingHorizontal: SPACING.lg,
-  },
-  errorBanner: {
-    marginTop: SPACING.md,
+  toolbarRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
+    gap: 12,
   },
-  errorBannerBody: {
-    flex: 1,
-  },
-  errorTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  errorSub: {
-    fontSize: 11,
-    marginTop: 2,
-  },
-  retryBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: RADIUS.sm,
-  },
-  retryBtnText: {
-    color: '#FFFFFF',
+  clearText: {
     fontSize: 12,
     fontWeight: '700',
+    textDecorationLine: 'underline',
   },
-  centerState: {
+  layoutToggle: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 46,
-    paddingHorizontal: SPACING.xxl,
   },
-  emptyIconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
+  gridRow: {
+    gap: 12,
+  },
+  gridCol: {
+    flex: 1,
+    maxWidth: '50%',
+  },
+  errorRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.md,
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: RADIUS.md,
+    marginBottom: 10,
+    gap: 12,
   },
-  stateTitle: {
-    fontSize: 18,
+  errorText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  retryText: {
+    fontSize: 12,
     fontWeight: '800',
-    marginBottom: 6,
+    textDecorationLine: 'underline',
   },
-  stateSub: {
+  emptyBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 64,
+    paddingHorizontal: SPACING.xl,
+    gap: 8,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  emptySub: {
     fontSize: 13,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 19,
   },
-  emptyCtaWrap: {
-    marginTop: SPACING.lg,
-  },
-  emptyCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  emptyBtn: {
+    marginTop: 12,
     paddingHorizontal: 20,
-    paddingVertical: 13,
-    borderRadius: RADIUS.md,
+    paddingVertical: 12,
+    borderRadius: RADIUS.full,
   },
-  emptyCtaText: {
-    color: '#FFFFFF',
+  emptyBtnText: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

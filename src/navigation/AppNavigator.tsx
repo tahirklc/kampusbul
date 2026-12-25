@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createNavigationContainerRef, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { SplashScreen } from '../components/SplashScreen';
 import { useAuth } from '../context/AuthContext';
@@ -28,7 +27,7 @@ const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 function MainTabsNavigator() {
   const insets = useSafeAreaInsets();
-  const { colors, gradients } = useTheme();
+  const { colors } = useTheme();
   const { savedIds } = useEngagement();
   const bottomPadding = Math.max(insets.bottom, 10);
 
@@ -36,32 +35,28 @@ function MainTabsNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: colors.surface,
+          backgroundColor: colors.background,
           borderTopWidth: 1,
-          borderTopColor: colors.border,
-          height: 62 + bottomPadding,
+          borderTopColor: colors.borderLight,
+          height: 56 + bottomPadding,
           paddingBottom: bottomPadding,
-          paddingTop: 8,
-          shadowColor: colors.shadow,
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.08,
-          shadowRadius: 12,
-          elevation: 12,
+          paddingTop: 6,
+          elevation: 0,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '700',
-          marginTop: 2,
+          fontWeight: '600',
+          marginTop: 1,
         },
-        tabBarIcon: ({ focused, color, size }) => {
+        tabBarIcon: ({ focused, color }) => {
           if (route.name === 'HomeTab') {
             return (
               <Ionicons
-                name={focused ? 'compass' : 'compass-outline'}
-                size={size}
+                name={focused ? 'search' : 'search-outline'}
+                size={22}
                 color={color}
               />
             );
@@ -70,27 +65,24 @@ function MainTabsNavigator() {
             return (
               <Ionicons
                 name={focused ? 'heart' : 'heart-outline'}
-                size={size}
+                size={22}
                 color={focused ? colors.lost : color}
               />
             );
           }
           if (route.name === 'CreateTab') {
             return (
-              <LinearGradient
-                colors={gradients.primaryBtn}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.inlineCreateIcon, focused && styles.inlineCreateIconFocused]}
-              >
-                <Ionicons name="add" size={20} color="#FFFFFF" />
-              </LinearGradient>
+              <Ionicons
+                name={focused ? 'add-circle' : 'add-circle-outline'}
+                size={24}
+                color={color}
+              />
             );
           }
           return (
             <Ionicons
-              name={focused ? 'person-circle' : 'person-circle-outline'}
-              size={size + 2}
+              name={focused ? 'person' : 'person-outline'}
+              size={21}
               color={color}
             />
           );
@@ -108,12 +100,12 @@ function MainTabsNavigator() {
             backgroundColor: colors.lost,
             color: '#FFFFFF',
             fontSize: 10,
-            fontWeight: '800',
+            fontWeight: '700',
           },
         }}
       />
       <Tab.Screen name="CreateTab" component={CreateItemScreen} options={{ title: 'İlan Ver' }} />
-      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profilim' }} />
+      <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profil' }} />
     </Tab.Navigator>
   );
 }
@@ -146,9 +138,9 @@ export function AppNavigator() {
           <NavigationContainer ref={navigationRef}>
             <Stack.Navigator
               screenOptions={{
-                headerStyle: { backgroundColor: colors.darkBg },
-                headerTintColor: '#FFFFFF',
-                headerTitleStyle: { fontWeight: '800', fontSize: 17 },
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
+                headerTitleStyle: { fontWeight: '700', fontSize: 17 },
                 headerShadowVisible: false,
               }}
             >
@@ -196,15 +188,5 @@ export function AppNavigator() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-  inlineCreateIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inlineCreateIconFocused: {
-    transform: [{ scale: 1.08 }],
   },
 });

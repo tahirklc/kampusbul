@@ -13,7 +13,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import {
@@ -28,7 +27,7 @@ import {
   type ItemType,
   type PickedImage,
 } from '../types/item';
-import { formatCoords, getCategoryIcon } from '../utils/formatters';
+import { formatCoords } from '../utils/formatters';
 
 export interface ItemFormValues {
   type: ItemType;
@@ -74,7 +73,7 @@ export function ItemForm({
   onSubmit,
   resetOnSuccess = false,
 }: ItemFormProps) {
-  const { colors, gradients } = useTheme();
+  const { colors } = useTheme();
   const [type, setType] = useState<ItemType>(initialValues?.type ?? 'lost');
   const [status, setStatus] = useState<ItemStatus>(initialValues?.status ?? 'open');
   const [title, setTitle] = useState(initialValues?.title ?? '');
@@ -159,18 +158,15 @@ export function ItemForm({
       return;
     }
     if (!locationName.trim()) {
-      Alert.alert(
-        'Eksik Bilgi',
-        'Lütfen eşyanın kaybolduğu veya bulunduğu konumu yazın ya da GPS ile alın.'
-      );
+      Alert.alert('Eksik Bilgi', 'Lütfen konumu yazın ya da GPS ile alın.');
       return;
     }
     if (!description.trim()) {
-      Alert.alert('Eksik Bilgi', 'Lütfen eşya hakkında kısa bir açıklama yazın.');
+      Alert.alert('Eksik Bilgi', 'Lütfen kısa bir açıklama yazın.');
       return;
     }
     if (!contactInfo.trim()) {
-      Alert.alert('Eksik Bilgi', 'Size ulaşılabilmesi için iletişim bilgisi girin.');
+      Alert.alert('Eksik Bilgi', 'İletişim bilgisi girin.');
       return;
     }
 
@@ -217,13 +213,9 @@ export function ItemForm({
     }
   };
 
-  const inputThemed = [
+  const inputStyle = [
     styles.input,
-    {
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-      color: colors.text,
-    },
+    { backgroundColor: colors.surface, color: colors.text },
   ];
 
   return (
@@ -236,113 +228,76 @@ export function ItemForm({
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* İlan Tipi */}
-        <Text style={[styles.sectionLabel, { color: colors.text }]}>İlan Türü</Text>
-        <View style={styles.typeRow}>
+        {/* İlan Türü Segmented Control */}
+        <View style={[styles.segmented, { backgroundColor: colors.surface }]}>
           <Pressable
             style={[
-              styles.typeCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-              type === 'lost' && { borderColor: colors.lost, backgroundColor: colors.lostSoft },
+              styles.segBtn,
+              type === 'lost' && { backgroundColor: colors.primary },
             ]}
             onPress={() => setType('lost')}
           >
-            <Ionicons
-              name="alert-circle"
-              size={22}
-              color={type === 'lost' ? colors.lostText : colors.textMuted}
-            />
             <Text
               style={[
-                styles.typeTitle,
-                { color: type === 'lost' ? colors.lostText : colors.text },
+                styles.segText,
+                { color: type === 'lost' ? colors.primaryOnPrimary : colors.textSecondary },
               ]}
             >
               Kayıp Eşya
             </Text>
-            <Text style={[styles.typeSub, { color: colors.textSecondary }]}>
-              Bir eşyamı kaybettim
-            </Text>
           </Pressable>
-
           <Pressable
             style={[
-              styles.typeCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-              type === 'found' && { borderColor: colors.found, backgroundColor: colors.foundSoft },
+              styles.segBtn,
+              type === 'found' && { backgroundColor: colors.primary },
             ]}
             onPress={() => setType('found')}
           >
-            <Ionicons
-              name="sparkles"
-              size={22}
-              color={type === 'found' ? colors.foundText : colors.textMuted}
-            />
             <Text
               style={[
-                styles.typeTitle,
-                { color: type === 'found' ? colors.foundText : colors.text },
+                styles.segText,
+                { color: type === 'found' ? colors.primaryOnPrimary : colors.textSecondary },
               ]}
             >
               Bulunan Eşya
             </Text>
-            <Text style={[styles.typeSub, { color: colors.textSecondary }]}>
-              Kampüste eşya buldum
-            </Text>
           </Pressable>
         </View>
 
-        {/* Durum (Düzenleme Modunda) */}
         {mode === 'edit' ? (
-          <View style={styles.fieldGroup}>
-            <Text style={[styles.sectionLabel, { color: colors.text }]}>İlan Durumu</Text>
-            <View style={styles.statusRow}>
+          <View style={styles.field}>
+            <Text style={[styles.label, { color: colors.text }]}>İlan Durumu</Text>
+            <View style={[styles.segmented, { backgroundColor: colors.surface }]}>
               <Pressable
                 style={[
-                  styles.statusChip,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                  status === 'open' && {
-                    borderColor: colors.primary,
-                    backgroundColor: colors.primarySoft,
-                  },
+                  styles.segBtn,
+                  status === 'open' && { backgroundColor: colors.primary },
                 ]}
                 onPress={() => setStatus('open')}
               >
-                <Ionicons
-                  name="radio-button-on"
-                  size={16}
-                  color={status === 'open' ? colors.primary : colors.textMuted}
-                />
                 <Text
                   style={[
-                    styles.statusChipText,
-                    { color: status === 'open' ? colors.primaryDark : colors.textSecondary },
+                    styles.segText,
+                    { color: status === 'open' ? colors.primaryOnPrimary : colors.textSecondary },
                   ]}
                 >
-                  Aktif İlan
+                  Aktif
                 </Text>
               </Pressable>
-
               <Pressable
                 style={[
-                  styles.statusChip,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                  status === 'resolved' && {
-                    borderColor: colors.resolved,
-                    backgroundColor: colors.resolvedSoft,
-                  },
+                  styles.segBtn,
+                  status === 'resolved' && { backgroundColor: colors.primary },
                 ]}
                 onPress={() => setStatus('resolved')}
               >
-                <Ionicons
-                  name="checkmark-circle"
-                  size={16}
-                  color={status === 'resolved' ? colors.resolvedText : colors.textMuted}
-                />
                 <Text
                   style={[
-                    styles.statusChipText,
-                    { color: status === 'resolved' ? colors.resolvedText : colors.textSecondary },
+                    styles.segText,
+                    {
+                      color:
+                        status === 'resolved' ? colors.primaryOnPrimary : colors.textSecondary,
+                    },
                   ]}
                 >
                   Teslim Edildi
@@ -352,61 +307,48 @@ export function ItemForm({
           </View>
         ) : null}
 
-        {/* Fotoğraf (Kamera + Galeri) */}
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.sectionLabel, { color: colors.text }]}>
-            Fotoğraf (Kamera veya Galeri)
-          </Text>
+        {/* Fotoğraf Alanı */}
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.text }]}>Fotoğraf</Text>
           {previewUri ? (
-            <View style={[styles.previewWrap, { backgroundColor: colors.surfaceMuted }]}>
-              <Image source={{ uri: previewUri }} style={styles.previewImage} resizeMode="cover" />
-              <Pressable style={styles.removePhotoBtn} onPress={handleRemoveImage}>
-                <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
-                <Text style={styles.removePhotoText}>Kaldır</Text>
+            <View style={[styles.previewWrap, { backgroundColor: colors.surface }]}>
+              <Image source={{ uri: previewUri }} style={styles.previewImg} resizeMode="cover" />
+              <Pressable style={styles.removeBtn} onPress={handleRemoveImage}>
+                <Ionicons name="close" size={16} color="#FFFFFF" />
               </Pressable>
             </View>
-          ) : (
-            <View
+          ) : null}
+
+          <View style={styles.photoRow}>
+            <Pressable
               style={[
-                styles.emptyPhotoBox,
+                styles.photoBtn,
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
-            >
-              <Ionicons name="image-outline" size={32} color={colors.textMuted} />
-              <Text style={[styles.emptyPhotoText, { color: colors.textMuted }]}>
-                Eşyanın fotoğrafını çekerek veya galeriden seçerek ekleyin
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.photoBtnRow}>
-            <Pressable
-              style={[styles.mediaBtn, { backgroundColor: colors.primarySoft }]}
               onPress={handleCamera}
             >
-              <Ionicons name="camera-outline" size={19} color={colors.primaryDark} />
-              <Text style={[styles.mediaBtnText, { color: colors.primaryDark }]}>
-                Kamerayla Çek
-              </Text>
+              <Ionicons name="camera-outline" size={20} color={colors.text} />
+              <Text style={[styles.photoBtnText, { color: colors.text }]}>Kamerayla Çek</Text>
             </Pressable>
             <Pressable
-              style={[styles.mediaBtn, { backgroundColor: colors.primarySoft }]}
+              style={[
+                styles.photoBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
               onPress={handleGallery}
             >
-              <Ionicons name="images-outline" size={19} color={colors.primaryDark} />
-              <Text style={[styles.mediaBtnText, { color: colors.primaryDark }]}>
-                Galeriden Seç
-              </Text>
+              <Ionicons name="images-outline" size={20} color={colors.text} />
+              <Text style={[styles.photoBtnText, { color: colors.text }]}>Galeriden Seç</Text>
             </Pressable>
           </View>
         </View>
 
         {/* Başlık */}
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.sectionLabel, { color: colors.text }]}>Başlık *</Text>
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.text }]}>Başlık</Text>
           <TextInput
-            style={inputThemed}
-            placeholder="Örn: Siyah AirPods Pro kutusu, Öğrenci kimliği..."
+            style={inputStyle}
+            placeholder="Örn: Siyah AirPods Pro kutusu"
             placeholderTextColor={colors.textMuted}
             value={title}
             onChangeText={setTitle}
@@ -415,8 +357,8 @@ export function ItemForm({
         </View>
 
         {/* Kategori */}
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.sectionLabel, { color: colors.text }]}>Kategori</Text>
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.text }]}>Kategori</Text>
           <View style={styles.chipsWrap}>
             {ITEM_CATEGORIES.map((cat) => {
               const selected = category === cat;
@@ -424,20 +366,17 @@ export function ItemForm({
                 <Pressable
                   key={cat}
                   style={[
-                    styles.categoryChip,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                    selected && { backgroundColor: colors.primary, borderColor: colors.primary },
+                    styles.chip,
+                    {
+                      backgroundColor: selected ? colors.primary : colors.surface,
+                      borderColor: selected ? colors.primary : colors.border,
+                    },
                   ]}
                   onPress={() => setCategory(cat)}
                 >
-                  <Ionicons
-                    name={getCategoryIcon(cat)}
-                    size={14}
-                    color={selected ? colors.primaryOnPrimary : colors.textSecondary}
-                  />
                   <Text
                     style={[
-                      styles.categoryChipText,
+                      styles.chipText,
                       { color: selected ? colors.primaryOnPrimary : colors.textSecondary },
                     ]}
                   >
@@ -449,46 +388,31 @@ export function ItemForm({
           </View>
         </View>
 
-        {/* Konum + GPS */}
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.sectionLabel, { color: colors.text }]}>
-            Konum (Kampüs Yeri &amp; GPS) *
-          </Text>
+        {/* Konum & GPS */}
+        <View style={styles.field}>
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, { color: colors.text }]}>Konum</Text>
+            <Pressable onPress={handleGetLocation} disabled={locating} hitSlop={8}>
+              <Text style={[styles.gpsLink, { color: colors.text }]}>
+                {locating ? 'Konum alınıyor...' : 'GPS ile doldur'}
+              </Text>
+            </Pressable>
+          </View>
+
           <TextInput
-            style={inputThemed}
-            placeholder="Örn: Mühendislik B Blok 2. Kat veya Kütüphane"
+            style={inputStyle}
+            placeholder="Örn: Mühendislik B Blok, Kütüphane"
             placeholderTextColor={colors.textMuted}
             value={locationName}
             onChangeText={setLocationName}
             maxLength={140}
           />
 
-          <View style={styles.gpsRow}>
-            <Pressable
-              style={[
-                styles.gpsBtn,
-                { backgroundColor: colors.darkBg, borderColor: colors.border },
-                locating && styles.disabledBtn,
-              ]}
-              onPress={handleGetLocation}
-              disabled={locating}
-            >
-              {locating ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Ionicons name="locate" size={18} color="#FFFFFF" />
-              )}
-              <Text style={styles.gpsBtnText}>
-                {locating ? 'Konum Alınıyor...' : 'Mevcut Konumumu Al (GPS)'}
-              </Text>
-            </Pressable>
-          </View>
-
           {coordsLabel ? (
-            <View style={[styles.coordsBadge, { backgroundColor: colors.foundSoft }]}>
-              <Ionicons name="navigate-circle" size={16} color={colors.foundText} />
-              <Text style={[styles.coordsText, { color: colors.foundText }]}>
-                GPS Kaydedildi: {coordsLabel}
+            <View style={styles.coordsRow}>
+              <Ionicons name="navigate" size={13} color={colors.found} />
+              <Text style={[styles.coordsText, { color: colors.textSecondary }]}>
+                GPS: {coordsLabel}
               </Text>
               <Pressable
                 onPress={() => {
@@ -497,18 +421,18 @@ export function ItemForm({
                 }}
                 hitSlop={8}
               >
-                <Ionicons name="close-circle" size={17} color={colors.textMuted} />
+                <Text style={[styles.clearCoords, { color: colors.textMuted }]}>Kaldır</Text>
               </Pressable>
             </View>
           ) : null}
         </View>
 
         {/* Açıklama */}
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.sectionLabel, { color: colors.text }]}>Açıklama *</Text>
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.text }]}>Açıklama</Text>
           <TextInput
-            style={[...inputThemed, styles.textArea]}
-            placeholder="Eşyanın rengi, belirgin özellikleri veya teslim alınabileceği yer..."
+            style={[...inputStyle, styles.textArea]}
+            placeholder="Renk, marka veya ayırt edici detaylar..."
             placeholderTextColor={colors.textMuted}
             value={description}
             onChangeText={setDescription}
@@ -519,66 +443,12 @@ export function ItemForm({
           />
         </View>
 
-        {/* Acil İlan + Ödül / Teşekkür Notu */}
-        <View style={styles.fieldGroup}>
-          <View
-            style={[
-              styles.urgentCard,
-              {
-                backgroundColor: isUrgent ? colors.lostSoft : colors.surface,
-                borderColor: isUrgent ? colors.lost : colors.border,
-              },
-            ]}
-          >
-            <View style={styles.urgentLeft}>
-              <View
-                style={[
-                  styles.urgentIconWrap,
-                  { backgroundColor: isUrgent ? colors.lost : colors.surfaceMuted },
-                ]}
-              >
-                <Ionicons
-                  name="flash"
-                  size={18}
-                  color={isUrgent ? '#FFFFFF' : colors.textSecondary}
-                />
-              </View>
-              <View style={styles.urgentCopy}>
-                <Text style={[styles.urgentTitle, { color: colors.text }]}>Acil İlan</Text>
-                <Text style={[styles.urgentSub, { color: colors.textSecondary }]}>
-                  Kimlik, cüzdan veya önemli eşyalar için öne çıkar
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={isUrgent}
-              onValueChange={setIsUrgent}
-              trackColor={{ false: colors.border, true: colors.lost }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        </View>
-
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.sectionLabel, { color: colors.text }]}>
-            Ödül / Teşekkür Notu (İsteğe Bağlı)
-          </Text>
+        {/* İletişim */}
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.text }]}>İletişim Bilgisi</Text>
           <TextInput
-            style={inputThemed}
-            placeholder="Örn: Bulana kampüste kahve benden ☕"
-            placeholderTextColor={colors.textMuted}
-            value={rewardNote}
-            onChangeText={setRewardNote}
-            maxLength={80}
-          />
-        </View>
-
-        {/* İletişim Bilgisi */}
-        <View style={styles.fieldGroup}>
-          <Text style={[styles.sectionLabel, { color: colors.text }]}>İletişim Bilgisi *</Text>
-          <TextInput
-            style={inputThemed}
-            placeholder="Telefon, e-posta veya Instagram kullanıcı adı"
+            style={inputStyle}
+            placeholder="Telefon, e-posta veya Instagram"
             placeholderTextColor={colors.textMuted}
             value={contactInfo}
             onChangeText={setContactInfo}
@@ -586,35 +456,57 @@ export function ItemForm({
           />
         </View>
 
-        {/* Kaydet Butonu */}
+        {/* Ödül / Teşekkür Notu */}
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: colors.text }]}>Ödül / Not (İsteğe bağlı)</Text>
+          <TextInput
+            style={inputStyle}
+            placeholder="Örn: Bulana kahve benden"
+            placeholderTextColor={colors.textMuted}
+            value={rewardNote}
+            onChangeText={setRewardNote}
+            maxLength={80}
+          />
+        </View>
+
+        {/* Acil Anahtarı */}
+        <View
+          style={[
+            styles.toggleRow,
+            { borderTopColor: colors.borderLight, borderBottomColor: colors.borderLight },
+          ]}
+        >
+          <View style={styles.toggleCopy}>
+            <Text style={[styles.toggleTitle, { color: colors.text }]}>Acil olarak işaretle</Text>
+            <Text style={[styles.toggleSub, { color: colors.textMuted }]}>
+              Kimlik, cüzdan gibi eşyaları akışta öne çıkarır
+            </Text>
+          </View>
+          <Switch
+            value={isUrgent}
+            onValueChange={setIsUrgent}
+            trackColor={{ false: colors.border, true: colors.lost }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        {/* Gönder */}
         <Pressable
           style={[
-            styles.submitOuter,
-            { shadowColor: colors.primary },
-            submitting && styles.disabledBtn,
+            styles.submitBtn,
+            { backgroundColor: colors.primary },
+            submitting && styles.disabled,
           ]}
           onPress={handleSubmit}
           disabled={submitting}
         >
-          <LinearGradient
-            colors={gradients.primaryBtn}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.submitBtn}
-          >
-            {submitting ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Ionicons
-                name={mode === 'create' ? 'add-circle-outline' : 'save-outline'}
-                size={20}
-                color="#FFFFFF"
-              />
-            )}
-            <Text style={styles.submitBtnText}>
-              {submitting ? 'Kaydediliyor...' : submitLabel}
+          {submitting ? (
+            <ActivityIndicator size="small" color={colors.primaryOnPrimary} />
+          ) : (
+            <Text style={[styles.submitText, { color: colors.primaryOnPrimary }]}>
+              {submitLabel}
             </Text>
-          </LinearGradient>
+          )}
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -626,228 +518,160 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: SPACING.lg,
-    paddingBottom: 44,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: 48,
   },
-  fieldGroup: {
-    marginTop: SPACING.lg,
-  },
-  sectionLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginBottom: SPACING.sm,
-  },
-  typeRow: {
+  segmented: {
     flexDirection: 'row',
-    gap: SPACING.md,
-  },
-  typeCard: {
-    flex: 1,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1.5,
-    padding: SPACING.md,
-    alignItems: 'center',
+    borderRadius: RADIUS.full,
+    padding: 4,
     gap: 4,
   },
-  typeTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  typeSub: {
-    fontSize: 11,
-    textAlign: 'center',
-  },
-  statusRow: {
-    flexDirection: 'row',
-    gap: SPACING.md,
-  },
-  statusChip: {
+  segBtn: {
     flex: 1,
-    flexDirection: 'row',
+    height: 38,
+    borderRadius: RADIUS.full,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 11,
-    borderRadius: RADIUS.md,
-    borderWidth: 1.5,
   },
-  statusChipText: {
+  segText: {
     fontSize: 13,
     fontWeight: '700',
   },
+  field: {
+    marginTop: 18,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  label: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  gpsLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+    marginBottom: 8,
+  },
   previewWrap: {
-    position: 'relative',
-    borderRadius: RADIUS.lg,
+    borderRadius: RADIUS.md,
     overflow: 'hidden',
+    marginBottom: 10,
+    position: 'relative',
   },
-  previewImage: {
+  previewImg: {
     width: '100%',
-    height: 210,
+    height: 200,
   },
-  removePhotoBtn: {
+  removeBtn: {
     position: 'absolute',
     top: 10,
     right: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(15, 23, 42, 0.78)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-  },
-  removePhotoText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  emptyPhotoBox: {
-    height: 120,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: SPACING.xl,
-    gap: 6,
   },
-  emptyPhotoText: {
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  photoBtnRow: {
+  photoRow: {
     flexDirection: 'row',
-    gap: SPACING.md,
-    marginTop: SPACING.sm,
+    gap: 10,
   },
-  mediaBtn: {
+  photoBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 12,
+    height: 46,
     borderRadius: RADIUS.md,
+    borderWidth: 1,
   },
-  mediaBtnText: {
+  photoBtnText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '600',
   },
   input: {
-    borderWidth: 1,
     borderRadius: RADIUS.md,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 13,
     fontSize: 14,
   },
   textArea: {
-    minHeight: 100,
-    paddingTop: 12,
+    minHeight: 104,
+    paddingTop: 13,
   },
   chipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  categoryChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
+  chip: {
+    paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: RADIUS.full,
     borderWidth: 1,
   },
-  categoryChipText: {
+  chipText: {
     fontSize: 12,
     fontWeight: '600',
   },
-  gpsRow: {
-    marginTop: SPACING.sm,
-  },
-  gpsBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-  },
-  gpsBtnText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  coordsBadge: {
-    marginTop: SPACING.sm,
+  coordsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: RADIUS.md,
+    marginTop: 8,
+    paddingHorizontal: 2,
   },
   coordsText: {
+    fontSize: 12,
     flex: 1,
+  },
+  clearCoords: {
     fontSize: 12,
     fontWeight: '600',
+    textDecorationLine: 'underline',
   },
-  urgentCard: {
+  toggleRow: {
+    marginTop: 22,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    padding: SPACING.md,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1.2,
   },
-  urgentLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  toggleCopy: {
     flex: 1,
   },
-  urgentIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  urgentCopy: {
-    flex: 1,
-  },
-  urgentTitle: {
+  toggleTitle: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
-  urgentSub: {
-    fontSize: 11,
+  toggleSub: {
+    fontSize: 12,
     marginTop: 2,
   },
-  submitOuter: {
-    marginTop: SPACING.xxl,
-    borderRadius: RADIUS.lg,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.28,
-    shadowRadius: 12,
-    elevation: 5,
-  },
   submitBtn: {
-    flexDirection: 'row',
+    marginTop: 24,
+    height: 52,
+    borderRadius: RADIUS.full,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 16,
-    borderRadius: RADIUS.lg,
   },
-  submitBtnText: {
-    color: '#FFFFFF',
+  submitText: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
   },
-  disabledBtn: {
-    opacity: 0.65,
+  disabled: {
+    opacity: 0.55,
   },
 });

@@ -15,7 +15,6 @@ import {
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
@@ -43,7 +42,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ItemDetail'>;
 
 export function ItemDetailScreen({ route, navigation }: Props) {
   const { itemId } = route.params;
-  const { colors, gradients, isDark } = useTheme();
+  const { colors } = useTheme();
   const { user, displayName } = useAuth();
   const { getItemById, toggleStatus, removeItem } = useItems();
   const { isSaved, toggleSave, userCoords } = useEngagement();
@@ -65,7 +64,7 @@ export function ItemDetailScreen({ route, navigation }: Props) {
       const list = await fetchCommentsForItem(itemId);
       setComments(list);
     } catch {
-      setCommentsError('Yorumlar yüklenemedi (Supabase schema güncellemesini kontrol edin).');
+      setCommentsError('Yorumlar yüklenemedi.');
     } finally {
       setLoadingComments(false);
     }
@@ -78,7 +77,6 @@ export function ItemDetailScreen({ route, navigation }: Props) {
   if (!item) {
     return (
       <View style={[styles.missingWrap, { backgroundColor: colors.background }]}>
-        <Ionicons name="alert-circle-outline" size={48} color={colors.textMuted} />
         <Text style={[styles.missingTitle, { color: colors.text }]}>İlan bulunamadı</Text>
         <Text style={[styles.missingSub, { color: colors.textSecondary }]}>
           Bu ilan silinmiş veya artık mevcut değil.
@@ -105,20 +103,6 @@ export function ItemDetailScreen({ route, navigation }: Props) {
           })
         )
       : null;
-
-  const placeholderGradient =
-    item.status === 'resolved'
-      ? gradients.resolvedCard
-      : item.type === 'lost'
-        ? gradients.lostCard
-        : gradients.foundCard;
-
-  const placeholderTint =
-    item.status === 'resolved'
-      ? colors.resolvedText
-      : item.type === 'lost'
-        ? colors.lostText
-        : colors.foundText;
 
   const handleOpenMap = async () => {
     if (item.latitude == null || item.longitude == null) return;
@@ -148,7 +132,7 @@ export function ItemDetailScreen({ route, navigation }: Props) {
     try {
       await Share.share({ message, title: item.title });
     } catch {
-      // Ignore share cancellation
+      // ignore
     }
   };
 
@@ -264,10 +248,7 @@ export function ItemDetailScreen({ route, navigation }: Props) {
             await removeItem(item);
             navigation.goBack();
           } catch (err) {
-            Alert.alert(
-              'Silme Hatası',
-              err instanceof Error ? err.message : 'İlan silinemedi.'
-            );
+            Alert.alert('Silme Hatası', err instanceof Error ? err.message : 'İlan silinemedi.');
             setBusyAction(null);
           }
         },
@@ -287,89 +268,46 @@ export function ItemDetailScreen({ route, navigation }: Props) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Üst Görsel / Kapak */}
-        <View style={[styles.heroWrap, { backgroundColor: colors.darkBg }]}>
+        {/* Tam Genişlik Sade Fotoğraf (Airbnb / Vinted tarzı) */}
+        <View style={[styles.mediaBox, { backgroundColor: colors.surface }]}>
           {item.image_url ? (
-            <>
-              <Image source={{ uri: item.image_url }} style={styles.heroImage} resizeMode="cover" />
-              <LinearGradient
-                colors={['rgba(15,23,42,0.2)', 'transparent', 'rgba(15,23,42,0.5)']}
-                style={StyleSheet.absoluteFill}
-              />
-            </>
+            <Image source={{ uri: item.image_url }} style={styles.heroImage} resizeMode="cover" />
           ) : (
-            <LinearGradient
-              colors={placeholderGradient}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.heroPlaceholder}
-            >
-              <View
-                style={[
-                  styles.placeholderCircle,
-                  { backgroundColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(255,255,255,0.85)' },
-                ]}
-              >
-                <Ionicons
-                  name={getCategoryIcon(item.category)}
-                  size={52}
-                  color={placeholderTint}
-                />
-              </View>
-              <Text style={[styles.heroPlaceholderText, { color: colors.textSecondary }]}>
+            <View style={styles.emptyMedia}>
+              <Ionicons name={getCategoryIcon(item.category)} size={48} color={colors.textMuted} />
+              <Text style={[styles.emptyMediaText, { color: colors.textMuted }]}>
                 Fotoğraf eklenmemiş
               </Text>
-            </LinearGradient>
+            </View>
           )}
         </View>
 
-        {/* Yuvarlatılmış Üst Sheet İçerik */}
-        <View style={[styles.contentSheet, { backgroundColor: colors.background }]}>
-          <View style={styles.badgesRow}>
+        <View style={styles.body}>
+          {/* Durum, Kategori ve Başlık */}
+          <View style={styles.metaTopRow}>
             <StatusBadge type={item.type} status={item.status} />
             {item.is_urgent && item.status === 'open' ? (
-              <View style={styles.urgentBadge}>
-                <Ionicons name="flash" size={12} color="#FFFFFF" />
-                <Text style={styles.urgentBadgeText}>ACİL</Text>
+              <View style={[styles.urgentPill, { backgroundColor: colors.lostSoft }]}>
+                <Text style={[styles.urgentText, { color: colors.lostText }]}>Acil</Text>
               </View>
             ) : null}
-            <View style={[styles.categoryBadge, { backgroundColor: colors.primarySoft }]}>
-              <Ionicons
-                name={getCategoryIcon(item.category)}
-                size={14}
-                color={colors.primaryDark}
-              />
-              <Text style={[styles.categoryBadgeText, { color: colors.primaryDark }]}>
-                {item.category}
-              </Text>
-            </View>
-            {distanceLabel ? (
-              <View style={[styles.distanceBadge, { backgroundColor: colors.foundSoft }]}>
-                <Ionicons name="navigate" size={12} color={colors.foundText} />
-                <Text style={[styles.distanceBadgeText, { color: colors.foundText }]}>
-                  {distanceLabel}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
-          <View style={styles.dateRow}>
-            <Ionicons name="calendar-outline" size={14} color={colors.textMuted} />
-            <Text style={[styles.dateText, { color: colors.textMuted }]}>
-              {formatFullDate(item.created_at)}
+            <Text style={[styles.catText, { color: colors.textMuted }]}>
+              {item.category}
+              {distanceLabel ? ` · ${distanceLabel}` : ''}
             </Text>
           </View>
 
-          {/* Hızlı Aksiyon Barı: Kaydet + WhatsApp/Sistem Paylaş */}
-          <View style={styles.quickBar}>
+          <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
+          <Text style={[styles.dateText, { color: colors.textMuted }]}>
+            {formatFullDate(item.created_at)}
+          </Text>
+
+          {/* Kompakt Eylem Çubuğu */}
+          <View style={styles.actionBar}>
             <Pressable
               style={[
-                styles.quickBtn,
-                {
-                  backgroundColor: saved ? colors.lostSoft : colors.surface,
-                  borderColor: saved ? colors.lost : colors.border,
-                },
+                styles.actionBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
               onPress={handleToggleSave}
             >
@@ -378,119 +316,86 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                 size={18}
                 color={saved ? colors.lost : colors.text}
               />
-              <Text
-                style={[
-                  styles.quickBtnText,
-                  { color: saved ? colors.lostText : colors.text },
-                ]}
-              >
-                {saved ? 'Kaydedildi' : 'Kaydet'}
+              <Text style={[styles.actionBtnText, { color: colors.text }]}>
+                {saved ? 'Kayıtlı' : 'Kaydet'}
               </Text>
             </Pressable>
 
             <Pressable
               style={[
-                styles.quickBtn,
+                styles.actionBtn,
                 { backgroundColor: colors.surface, borderColor: colors.border },
               ]}
               onPress={handleShare}
             >
-              <Ionicons name="share-social-outline" size={18} color={colors.primary} />
-              <Text style={[styles.quickBtnText, { color: colors.text }]}>Paylaş</Text>
+              <Ionicons name="share-outline" size={18} color={colors.text} />
+              <Text style={[styles.actionBtnText, { color: colors.text }]}>Paylaş</Text>
             </Pressable>
+
+            {coordsText ? (
+              <Pressable
+                style={[
+                  styles.actionBtn,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+                onPress={handleOpenMap}
+              >
+                <Ionicons name="map-outline" size={18} color={colors.text} />
+                <Text style={[styles.actionBtnText, { color: colors.text }]}>Harita</Text>
+              </Pressable>
+            ) : null}
           </View>
 
-          {/* Ödül / Teşekkür Notu */}
           {item.reward_note ? (
-            <View
-              style={[
-                styles.rewardCard,
-                { backgroundColor: colors.rewardBg, borderColor: colors.resolved },
-              ]}
-            >
-              <Ionicons name="gift" size={20} color={colors.rewardText} />
-              <View style={styles.rewardCopy}>
-                <Text style={[styles.rewardTitle, { color: colors.rewardText }]}>
-                  Ödül / Teşekkür Notu
-                </Text>
-                <Text style={[styles.rewardText, { color: colors.rewardText }]}>
-                  {item.reward_note}
-                </Text>
-              </View>
+            <View style={[styles.rewardStrip, { backgroundColor: colors.surface }]}>
+              <Ionicons name="gift-outline" size={18} color={colors.text} />
+              <Text style={[styles.rewardText, { color: colors.text }]}>
+                <Text style={styles.bold}>Ödül / Not: </Text>
+                {item.reward_note}
+              </Text>
             </View>
           ) : null}
 
           {/* Açıklama */}
-          <View
-            style={[
-              styles.sectionCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                shadowColor: colors.shadow,
-              },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Eşya Açıklaması</Text>
+          <View style={[styles.section, { borderTopColor: colors.borderLight }]}>
+            <Text style={[styles.sectionHeading, { color: colors.text }]}>Açıklama</Text>
             <Text style={[styles.description, { color: colors.textSecondary }]}>
               {item.description}
             </Text>
           </View>
 
           {/* Konum */}
-          <View
-            style={[
-              styles.sectionCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                shadowColor: colors.shadow,
-              },
-            ]}
-          >
-            <View style={styles.sectionHeaderRow}>
-              <View style={[styles.sectionIcon, { backgroundColor: colors.primarySoft }]}>
-                <Ionicons name="location" size={16} color={colors.primaryDark} />
+          <View style={[styles.section, { borderTopColor: colors.borderLight }]}>
+            <Text style={[styles.sectionHeading, { color: colors.text }]}>Konum</Text>
+            <View style={styles.locationRow}>
+              <Ionicons name="location-outline" size={18} color={colors.textSecondary} />
+              <View style={styles.locationCopy}>
+                <Text style={[styles.locationMain, { color: colors.text }]}>
+                  {item.location_name}
+                </Text>
+                {coordsText ? (
+                  <Text style={[styles.locationCoords, { color: colors.textMuted }]}>
+                    GPS: {coordsText}
+                  </Text>
+                ) : null}
               </View>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>Konum Bilgisi</Text>
-            </View>
-            <Text style={[styles.locationText, { color: colors.text }]}>{item.location_name}</Text>
-
-            {coordsText ? (
-              <View style={[styles.gpsBox, { backgroundColor: colors.foundSoft }]}>
-                <View style={styles.gpsInfo}>
-                  <Ionicons name="navigate-circle" size={18} color={colors.foundText} />
-                  <Text style={[styles.gpsCoords, { color: colors.foundText }]}>{coordsText}</Text>
-                </View>
-                <Pressable
-                  style={[styles.mapBtn, { backgroundColor: colors.found }]}
-                  onPress={handleOpenMap}
-                >
-                  <Ionicons name="map-outline" size={15} color="#FFFFFF" />
-                  <Text style={styles.mapBtnText}>Haritada Aç</Text>
+              {coordsText ? (
+                <Pressable onPress={handleOpenMap} hitSlop={8}>
+                  <Text style={[styles.linkText, { color: colors.text }]}>Haritada Aç</Text>
                 </Pressable>
-              </View>
-            ) : null}
+              ) : null}
+            </View>
           </View>
 
-          {/* İlan Sahibi & İletişim */}
-          <View
-            style={[
-              styles.sectionCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                shadowColor: colors.shadow,
-              },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              İlan Sahibi &amp; İletişim
-            </Text>
+          {/* İlan Sahibi */}
+          <View style={[styles.section, { borderTopColor: colors.borderLight }]}>
+            <Text style={[styles.sectionHeading, { color: colors.text }]}>İlan Sahibi</Text>
             <View style={styles.ownerRow}>
-              <LinearGradient colors={gradients.primaryBtn} style={styles.avatar}>
-                <Text style={styles.avatarText}>{getInitials(item.owner_name)}</Text>
-              </LinearGradient>
+              <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+                <Text style={[styles.avatarText, { color: colors.primaryOnPrimary }]}>
+                  {getInitials(item.owner_name)}
+                </Text>
+              </View>
               <View style={styles.ownerMeta}>
                 <Text style={[styles.ownerName, { color: colors.text }]}>{item.owner_name}</Text>
                 <Text style={[styles.contactText, { color: colors.textSecondary }]}>
@@ -498,49 +403,34 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                 </Text>
               </View>
               <Pressable
-                style={[styles.contactBtn, { backgroundColor: colors.primary }]}
+                style={[styles.contactPill, { backgroundColor: colors.primary }]}
                 onPress={handleContact}
               >
-                <Ionicons name="chatbubble-ellipses" size={18} color={colors.primaryOnPrimary} />
+                <Text style={[styles.contactPillText, { color: colors.primaryOnPrimary }]}>
+                  Ulaş
+                </Text>
               </Pressable>
             </View>
           </View>
 
-          {/* Yorumlar & Eşya Talepleri Bölümü */}
-          <View
-            style={[
-              styles.sectionCard,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                shadowColor: colors.shadow,
-              },
-            ]}
-          >
-            <View style={styles.commentsHeader}>
-              <View style={styles.sectionHeaderRow}>
-                <View style={[styles.sectionIcon, { backgroundColor: colors.primarySoft }]}>
-                  <Ionicons name="chatbubbles" size={15} color={colors.primaryDark} />
-                </View>
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                  Yorumlar &amp; Talepler ({comments.length})
-                </Text>
-              </View>
+          {/* Yorumlar & Talepler */}
+          <View style={[styles.section, { borderTopColor: colors.borderLight }]}>
+            <View style={styles.sectionTopRow}>
+              <Text style={[styles.sectionHeading, { color: colors.text }]}>
+                Yorumlar ({comments.length})
+              </Text>
               <Pressable onPress={loadComments} hitSlop={8}>
-                <Ionicons name="refresh" size={16} color={colors.textMuted} />
+                <Ionicons name="refresh-outline" size={17} color={colors.textMuted} />
               </Pressable>
             </View>
 
             {loadingComments ? (
-              <ActivityIndicator size="small" color={colors.primary} style={styles.commentLoader} />
+              <ActivityIndicator size="small" color={colors.text} style={styles.loader} />
             ) : commentsError ? (
-              <Text style={[styles.commentsEmptyText, { color: colors.textMuted }]}>
-                {commentsError}
-              </Text>
+              <Text style={[styles.emptyNote, { color: colors.textMuted }]}>{commentsError}</Text>
             ) : comments.length === 0 ? (
-              <Text style={[styles.commentsEmptyText, { color: colors.textMuted }]}>
-                Henüz yorum yok. Eşyayla ilgili bilgi vermek veya "{claimLabel}" bildirimi göndermek
-                için aşağıdan yazabilirsin.
+              <Text style={[styles.emptyNote, { color: colors.textMuted }]}>
+                Henüz yorum yok. İlk bilgiyi veya "{claimLabel}" talebini bırak.
               </Text>
             ) : (
               <View style={styles.commentsList}>
@@ -551,35 +441,32 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                     <View
                       key={c.id}
                       style={[
-                        styles.commentItem,
+                        styles.commentRow,
                         {
-                          backgroundColor: isClaim ? colors.foundSoft : colors.background,
-                          borderColor: isClaim ? colors.found : colors.borderLight,
+                          borderBottomColor: colors.borderLight,
+                          backgroundColor: isClaim ? colors.foundSoft : 'transparent',
+                          paddingHorizontal: isClaim ? 12 : 0,
+                          borderRadius: isClaim ? RADIUS.md : 0,
                         },
                       ]}
                     >
-                      <View style={styles.commentTop}>
-                        <View style={styles.commentAuthorRow}>
-                          <Text style={[styles.commentAuthor, { color: colors.text }]}>
-                            {c.author_name}
+                      <View style={styles.commentHead}>
+                        <Text style={[styles.commentAuthor, { color: colors.text }]}>
+                          {c.author_name}
+                        </Text>
+                        {isClaim ? (
+                          <Text style={[styles.claimLabel, { color: colors.foundText }]}>
+                            · {claimLabel}
                           </Text>
-                          {isClaim ? (
-                            <View style={[styles.claimTag, { backgroundColor: colors.found }]}>
-                              <Ionicons name="hand-left" size={10} color="#FFFFFF" />
-                              <Text style={styles.claimTagText}>{claimLabel}</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                        <View style={styles.commentRight}>
-                          <Text style={[styles.commentTime, { color: colors.textMuted }]}>
-                            {formatRelativeDate(c.created_at)}
-                          </Text>
-                          {canDelete ? (
-                            <Pressable onPress={() => handleDeleteComment(c)} hitSlop={8}>
-                              <Ionicons name="trash-outline" size={14} color={colors.textMuted} />
-                            </Pressable>
-                          ) : null}
-                        </View>
+                        ) : null}
+                        <Text style={[styles.commentTime, { color: colors.textMuted }]}>
+                          {formatRelativeDate(c.created_at)}
+                        </Text>
+                        {canDelete ? (
+                          <Pressable onPress={() => handleDeleteComment(c)} hitSlop={8}>
+                            <Ionicons name="trash-outline" size={14} color={colors.textMuted} />
+                          </Pressable>
+                        ) : null}
                       </View>
                       <Text style={[styles.commentBody, { color: colors.textSecondary }]}>
                         {c.body}
@@ -590,58 +477,47 @@ export function ItemDetailScreen({ route, navigation }: Props) {
               </View>
             )}
 
-            {/* Yorum / Talep Yazma Kutusu */}
-            <View style={[styles.composerWrap, { borderTopColor: colors.borderLight }]}>
+            {/* Yorum / Talep Girişi */}
+            <View style={styles.composer}>
               <View style={styles.kindRow}>
                 <Pressable
                   style={[
-                    styles.kindBtn,
-                    { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
-                    commentKind === 'comment' && {
-                      backgroundColor: colors.primarySoft,
-                      borderColor: colors.primary,
+                    styles.kindChip,
+                    {
+                      backgroundColor:
+                        commentKind === 'comment' ? colors.primary : colors.surface,
                     },
                   ]}
                   onPress={() => setCommentKind('comment')}
                 >
-                  <Ionicons
-                    name="chatbubble-outline"
-                    size={13}
-                    color={commentKind === 'comment' ? colors.primaryDark : colors.textSecondary}
-                  />
                   <Text
                     style={[
-                      styles.kindBtnText,
+                      styles.kindChipText,
                       {
                         color:
-                          commentKind === 'comment' ? colors.primaryDark : colors.textSecondary,
+                          commentKind === 'comment'
+                            ? colors.primaryOnPrimary
+                            : colors.textSecondary,
                       },
                     ]}
                   >
-                    Yorum Yaz
+                    Yorum
                   </Text>
                 </Pressable>
 
                 <Pressable
                   style={[
-                    styles.kindBtn,
-                    { backgroundColor: colors.surfaceMuted, borderColor: colors.border },
-                    commentKind === 'claim' && {
-                      backgroundColor: colors.foundSoft,
-                      borderColor: colors.found,
+                    styles.kindChip,
+                    {
+                      backgroundColor: commentKind === 'claim' ? colors.found : colors.surface,
                     },
                   ]}
                   onPress={() => setCommentKind('claim')}
                 >
-                  <Ionicons
-                    name="hand-left-outline"
-                    size={13}
-                    color={commentKind === 'claim' ? colors.foundText : colors.textSecondary}
-                  />
                   <Text
                     style={[
-                      styles.kindBtnText,
-                      { color: commentKind === 'claim' ? colors.foundText : colors.textSecondary },
+                      styles.kindChipText,
+                      { color: commentKind === 'claim' ? '#FFFFFF' : colors.textSecondary },
                     ]}
                   >
                     {claimLabel}
@@ -649,22 +525,15 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                 </Pressable>
               </View>
 
-              <View style={styles.composerRow}>
+              <View style={[styles.inputBar, { backgroundColor: colors.surface }]}>
                 <TextInput
-                  style={[
-                    styles.commentInput,
-                    {
-                      backgroundColor: colors.background,
-                      borderColor: colors.border,
-                      color: colors.text,
-                    },
-                  ]}
+                  style={[styles.commentInput, { color: colors.text }]}
                   placeholder={
                     user
                       ? commentKind === 'claim'
-                        ? 'İlan sahibine ulaşmak için kısa detay yaz...'
-                        : 'Yorum veya bilgi yaz...'
-                      : 'Yorum yazmak için giriş yapın...'
+                        ? 'İlan sahibine kısa detay yaz...'
+                        : 'Yorum ekle...'
+                      : 'Yazmak için giriş yapın...'
                   }
                   placeholderTextColor={colors.textMuted}
                   value={commentText}
@@ -677,7 +546,7 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                     {
                       backgroundColor: commentKind === 'claim' ? colors.found : colors.primary,
                     },
-                    sendingComment && styles.disabledBtn,
+                    sendingComment && styles.disabled,
                   ]}
                   onPress={handleSendComment}
                   disabled={sendingComment}
@@ -689,8 +558,8 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                     />
                   ) : (
                     <Ionicons
-                      name="send"
-                      size={17}
+                      name="arrow-up"
+                      size={18}
                       color={commentKind === 'claim' ? '#FFFFFF' : colors.primaryOnPrimary}
                     />
                   )}
@@ -699,23 +568,20 @@ export function ItemDetailScreen({ route, navigation }: Props) {
             </View>
           </View>
 
-          {/* İlan Sahibi Yönetim Paneli */}
+          {/* İlan Sahibi Kontrolleri */}
           {isOwner ? (
-            <View
-              style={[
-                styles.ownerActionsCard,
-                { backgroundColor: colors.surface, borderColor: colors.border },
-              ]}
-            >
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>İlan Yönetimi</Text>
+            <View style={[styles.section, { borderTopColor: colors.borderLight }]}>
+              <Text style={[styles.sectionHeading, { color: colors.text }]}>İlanı Yönet</Text>
 
               <Pressable
                 style={[
-                  styles.statusActionBtn,
-                  item.status === 'open'
-                    ? { backgroundColor: colors.found }
-                    : { backgroundColor: colors.primary },
-                  busyAction !== null && styles.disabledBtn,
+                  styles.fullBtn,
+                  {
+                    backgroundColor: item.status === 'open' ? colors.primary : colors.surface,
+                    borderWidth: item.status === 'open' ? 0 : 1,
+                    borderColor: colors.border,
+                  },
+                  busyAction !== null && styles.disabled,
                 ]}
                 onPress={handleToggleStatus}
                 disabled={busyAction !== null}
@@ -723,60 +589,49 @@ export function ItemDetailScreen({ route, navigation }: Props) {
                 {busyAction === 'status' ? (
                   <ActivityIndicator
                     size="small"
-                    color={item.status === 'open' ? '#FFFFFF' : colors.primaryOnPrimary}
+                    color={item.status === 'open' ? colors.primaryOnPrimary : colors.text}
                   />
                 ) : (
-                  <Ionicons
-                    name={
-                      item.status === 'open'
-                        ? 'checkmark-done-circle-outline'
-                        : 'refresh-circle-outline'
-                    }
-                    size={20}
-                    color={item.status === 'open' ? '#FFFFFF' : colors.primaryOnPrimary}
-                  />
+                  <Text
+                    style={[
+                      styles.fullBtnText,
+                      { color: item.status === 'open' ? colors.primaryOnPrimary : colors.text },
+                    ]}
+                  >
+                    {item.status === 'open'
+                      ? 'Teslim Edildi Olarak İşaretle'
+                      : 'İlanı Tekrar Aktif Et'}
+                  </Text>
                 )}
-                <Text
-                  style={[
-                    styles.statusActionText,
-                    { color: item.status === 'open' ? '#FFFFFF' : colors.primaryOnPrimary },
-                  ]}
-                >
-                  {item.status === 'open'
-                    ? 'Teslim Edildi Olarak İşaretle'
-                    : 'İlanı Tekrar Aktif Et'}
-                </Text>
               </Pressable>
 
-              <View style={styles.crudRow}>
+              <View style={styles.ownerBtnRow}>
                 <Pressable
                   style={[
-                    styles.editBtn,
-                    { backgroundColor: colors.primarySoft },
-                    busyAction !== null && styles.disabledBtn,
+                    styles.outlineBtn,
+                    { borderColor: colors.border },
+                    busyAction !== null && styles.disabled,
                   ]}
                   onPress={() => navigation.navigate('EditItem', { itemId: item.id })}
                   disabled={busyAction !== null}
                 >
-                  <Ionicons name="create-outline" size={18} color={colors.primaryDark} />
-                  <Text style={[styles.editBtnText, { color: colors.primaryDark }]}>Düzenle</Text>
+                  <Text style={[styles.outlineBtnText, { color: colors.text }]}>Düzenle</Text>
                 </Pressable>
 
                 <Pressable
                   style={[
-                    styles.deleteBtn,
-                    { backgroundColor: colors.lostSoft },
-                    busyAction !== null && styles.disabledBtn,
+                    styles.outlineBtn,
+                    { borderColor: colors.lost },
+                    busyAction !== null && styles.disabled,
                   ]}
                   onPress={handleDelete}
                   disabled={busyAction !== null}
                 >
                   {busyAction === 'delete' ? (
-                    <ActivityIndicator size="small" color={colors.lostText} />
+                    <ActivityIndicator size="small" color={colors.lost} />
                   ) : (
-                    <Ionicons name="trash-outline" size={18} color={colors.lostText} />
+                    <Text style={[styles.outlineBtnText, { color: colors.lost }]}>Sil</Text>
                   )}
-                  <Text style={[styles.deleteBtnText, { color: colors.lostText }]}>Sil</Text>
                 </Pressable>
               </View>
             </View>
@@ -792,205 +647,136 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 44,
+    paddingBottom: 48,
   },
-  heroWrap: {
+  mediaBox: {
     width: '100%',
-    height: 290,
+    aspectRatio: 4 / 3,
   },
   heroImage: {
     width: '100%',
     height: '100%',
   },
-  heroPlaceholder: {
+  emptyMedia: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    paddingBottom: 22,
+    gap: 8,
   },
-  placeholderCircle: {
-    width: 90,
-    height: 90,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroPlaceholderText: {
+  emptyMediaText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '500',
   },
-  contentSheet: {
-    marginTop: -26,
-    borderTopLeftRadius: RADIUS.xxl,
-    borderTopRightRadius: RADIUS.xxl,
-    padding: SPACING.xl,
-    gap: SPACING.md,
+  body: {
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
   },
-  badgesRow: {
+  metaTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
     flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 10,
   },
-  urgentBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#DC2626',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+  urgentPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: RADIUS.full,
   },
-  urgentBadgeText: {
-    color: '#FFFFFF',
+  urgentText: {
     fontSize: 11,
-    fontWeight: '900',
-  },
-  categoryBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-  categoryBadgeText: {
-    fontSize: 12,
     fontWeight: '700',
   },
-  distanceBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-  },
-  distanceBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
+  catText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   title: {
     fontSize: 24,
-    fontWeight: '900',
+    fontWeight: '800',
+    letterSpacing: -0.5,
     lineHeight: 30,
-    letterSpacing: -0.4,
-  },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: -6,
   },
   dateText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '500',
+    marginTop: 4,
   },
-  quickBar: {
+  actionBar: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
+    marginTop: 18,
   },
-  quickBtn: {
+  actionBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingVertical: 11,
-    borderRadius: RADIUS.md,
+    gap: 6,
+    height: 42,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
   },
-  quickBtnText: {
+  actionBtnText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '600',
   },
-  rewardCard: {
+  rewardStrip: {
+    marginTop: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: SPACING.md,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-  },
-  rewardCopy: {
-    flex: 1,
-  },
-  rewardTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
+    gap: 10,
+    padding: 14,
+    borderRadius: RADIUS.md,
   },
   rewardText: {
-    fontSize: 14,
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  bold: {
     fontWeight: '700',
-    marginTop: 2,
   },
-  sectionCard: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    borderWidth: 1,
+  section: {
+    marginTop: 22,
+    paddingTop: 18,
+    borderTopWidth: 1,
     gap: 10,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
   },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  sectionIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  description: {
-    fontSize: 14,
-    lineHeight: 22,
-  },
-  locationText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  gpsBox: {
-    marginTop: 2,
+  sectionTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  sectionHeading: {
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+  },
+  description: {
+    fontSize: 15,
+    lineHeight: 23,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
-    padding: 11,
-    borderRadius: RADIUS.md,
   },
-  gpsInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  locationCopy: {
     flex: 1,
+    gap: 2,
   },
-  gpsCoords: {
+  locationMain: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  locationCoords: {
     fontSize: 12,
-    fontWeight: '700',
   },
-  mapBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    borderRadius: RADIUS.sm,
-  },
-  mapBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
+  linkText: {
+    fontSize: 13,
     fontWeight: '700',
+    textDecorationLine: 'underline',
   },
   ownerRow: {
     flexDirection: 'row',
@@ -998,194 +784,139 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
   ownerMeta: {
     flex: 1,
+    gap: 2,
   },
   ownerName: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   contactText: {
     fontSize: 13,
-    marginTop: 2,
   },
-  contactBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
+  contactPill: {
+    paddingHorizontal: 16,
+    height: 36,
+    borderRadius: RADIUS.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  commentsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  contactPillText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
-  commentLoader: {
+  loader: {
     paddingVertical: 14,
   },
-  commentsEmptyText: {
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  commentsList: {
-    gap: 8,
-  },
-  commentItem: {
-    padding: 11,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    gap: 5,
-  },
-  commentTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  commentAuthorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flex: 1,
-    flexWrap: 'wrap',
-  },
-  commentAuthor: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  claimTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: RADIUS.full,
-  },
-  claimTagText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  commentRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  commentTime: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  commentBody: {
+  emptyNote: {
     fontSize: 13,
     lineHeight: 19,
   },
-  composerWrap: {
-    borderTopWidth: 1,
-    paddingTop: 12,
-    marginTop: 4,
-    gap: 8,
+  commentsList: {
+    gap: 4,
+  },
+  commentRow: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    gap: 4,
+  },
+  commentHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  commentAuthor: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  claimLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  commentTime: {
+    fontSize: 11,
+    marginLeft: 'auto',
+  },
+  commentBody: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  composer: {
+    marginTop: 8,
+    gap: 10,
   },
   kindRow: {
     flexDirection: 'row',
     gap: 8,
   },
-  kindBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 8,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
+  kindChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADIUS.full,
   },
-  kindBtnText: {
+  kindChipText: {
     fontSize: 12,
     fontWeight: '700',
   },
-  composerRow: {
+  inputBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    borderRadius: RADIUS.full,
+    paddingLeft: 16,
+    paddingRight: 6,
+    height: 46,
     gap: 8,
   },
   commentInput: {
     flex: 1,
-    borderWidth: 1,
-    borderRadius: RADIUS.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 13,
+    fontSize: 14,
   },
   sendBtn: {
-    width: 44,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fullBtn: {
+    height: 48,
+    borderRadius: RADIUS.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fullBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  ownerBtnRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  outlineBtn: {
+    flex: 1,
     height: 44,
-    borderRadius: RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ownerActionsCard: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
+    borderRadius: RADIUS.full,
     borderWidth: 1,
-    gap: SPACING.md,
-  },
-  statusActionBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: RADIUS.md,
   },
-  statusActionText: {
-    color: '#FFFFFF',
+  outlineBtnText: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
   },
-  crudRow: {
-    flexDirection: 'row',
-    gap: SPACING.md,
-  },
-  editBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 13,
-    borderRadius: RADIUS.md,
-  },
-  editBtnText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  deleteBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 13,
-    borderRadius: RADIUS.md,
-  },
-  deleteBtnText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  disabledBtn: {
-    opacity: 0.6,
+  disabled: {
+    opacity: 0.55,
   },
   missingWrap: {
     flex: 1,
@@ -1199,17 +930,17 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   missingSub: {
-    fontSize: 13,
+    fontSize: 14,
     textAlign: 'center',
   },
   backBtn: {
-    marginTop: SPACING.md,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: RADIUS.md,
+    marginTop: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: RADIUS.full,
   },
   backBtnText: {
-    color: '#FFFFFF',
+    fontSize: 14,
     fontWeight: '700',
   },
 });
