@@ -49,11 +49,11 @@ const SLIDES: OnboardingSlide[] = [
   {
     id: 'capture',
     step: '2 / 3',
-    eyebrow: 'KAMERA VE GPS',
-    title: 'Fotoğrafını çek,\nkonumunu ekle.',
+    eyebrow: 'HARİTA VE GPS',
+    title: 'Fotoğrafını çek,\nharitada göster.',
     description:
-      'Kamerayla anında fotoğraf çek veya galeriden seç. Cihaz GPS konumunu tek dokunuşla ilana sabitle.',
-    icon: 'camera-outline',
+      'Kamerayla anında fotoğraf çek, GPS konumunu ekle ve kampüsteki tüm kayıp eşyaları canlı haritada gör.',
+    icon: 'map-outline',
     accentDot: '#E11D48',
     cardTitle: 'Öğrenci Kimlik Kartı',
     cardSub: 'Mühendislik B Blok Girişi',

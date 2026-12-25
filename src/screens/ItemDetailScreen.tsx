@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import { CampusMapView } from '../components/CampusMapView';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { useEngagement } from '../context/EngagementContext';
@@ -381,10 +382,26 @@ export function ItemDetailScreen({ route, navigation }: Props) {
               </View>
               {coordsText ? (
                 <Pressable onPress={handleOpenMap} hitSlop={8}>
-                  <Text style={[styles.linkText, { color: colors.text }]}>Haritada Aç</Text>
+                  <Text style={[styles.linkText, { color: colors.text }]}>Yol Tarifi</Text>
                 </Pressable>
               ) : null}
             </View>
+
+            {coordsText ? (
+              <View style={[styles.miniMapBox, { borderColor: colors.border }]}>
+                <CampusMapView
+                  items={[item]}
+                  selectedId={item.id}
+                  userCoords={userCoords}
+                  interactive={false}
+                />
+                <Pressable
+                  style={styles.miniMapTapOverlay}
+                  onPress={handleOpenMap}
+                  accessibilityLabel="Haritada aç"
+                />
+              </View>
+            ) : null}
           </View>
 
           {/* İlan Sahibi */}
@@ -777,6 +794,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     textDecorationLine: 'underline',
+  },
+  miniMapBox: {
+    height: 170,
+    borderRadius: RADIUS.lg,
+    overflow: 'hidden',
+    borderWidth: 1,
+    marginTop: 4,
+    position: 'relative',
+  },
+  miniMapTapOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   ownerRow: {
     flexDirection: 'row',

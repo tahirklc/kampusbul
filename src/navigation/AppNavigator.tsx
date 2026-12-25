@@ -16,6 +16,7 @@ import { EditItemScreen } from '../screens/EditItemScreen';
 import { FavoritesScreen } from '../screens/FavoritesScreen';
 import { HomeScreen } from '../screens/HomeScreen';
 import { ItemDetailScreen } from '../screens/ItemDetailScreen';
+import { MapScreen } from '../screens/MapScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
@@ -61,6 +62,15 @@ function MainTabsNavigator() {
               />
             );
           }
+          if (route.name === 'MapTab') {
+            return (
+              <Ionicons
+                name={focused ? 'map' : 'map-outline'}
+                size={22}
+                color={color}
+              />
+            );
+          }
           if (route.name === 'FavoritesTab') {
             return (
               <Ionicons
@@ -90,6 +100,8 @@ function MainTabsNavigator() {
       })}
     >
       <Tab.Screen name="HomeTab" component={HomeScreen} options={{ title: 'Keşfet' }} />
+      <Tab.Screen name="MapTab" component={MapScreen} options={{ title: 'Harita' }} />
+      <Tab.Screen name="CreateTab" component={CreateItemScreen} options={{ title: 'İlan Ver' }} />
       <Tab.Screen
         name="FavoritesTab"
         component={FavoritesScreen}
@@ -104,7 +116,6 @@ function MainTabsNavigator() {
           },
         }}
       />
-      <Tab.Screen name="CreateTab" component={CreateItemScreen} options={{ title: 'İlan Ver' }} />
       <Tab.Screen name="ProfileTab" component={ProfileScreen} options={{ title: 'Profil' }} />
     </Tab.Navigator>
   );

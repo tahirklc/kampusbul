@@ -2,8 +2,9 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type MainTabParamList = {
   HomeTab: undefined;
-  FavoritesTab: undefined;
+  MapTab: undefined;
   CreateTab: undefined;
+  FavoritesTab: undefined;
   ProfileTab: undefined;
 };
 
