@@ -8,6 +8,7 @@ import {
   buildLeafletMapHtml,
   type MapMarkerPayload,
   type MapStatePayload,
+  type MapTileStyle,
 } from '../utils/leafletHtml';
 
 interface CampusMapViewProps {
@@ -15,6 +16,7 @@ interface CampusMapViewProps {
   selectedId?: string | null;
   userCoords?: Coordinates | null;
   interactive?: boolean;
+  mapStyle?: MapTileStyle;
   fitSignal?: number;
   focusRequest?: { latitude: number; longitude: number; zoom?: number; seq: number } | null;
   onSelectItem?: (itemId: string) => void;
@@ -27,6 +29,7 @@ export function CampusMapView({
   selectedId = null,
   userCoords = null,
   interactive = true,
+  mapStyle = 'street',
   fitSignal = 0,
   focusRequest = null,
   onSelectItem,
@@ -62,6 +65,7 @@ export function CampusMapView({
         userCoords,
         isDark,
         interactive,
+        mapStyle,
         fitBounds: true,
         focusCoords: focusRequest
           ? {
@@ -95,6 +99,7 @@ export function CampusMapView({
       userCoords,
       isDark,
       interactive,
+      mapStyle,
       fitBounds: shouldFit,
       focusCoords: hasNewFocus && focusRequest
         ? {
@@ -107,7 +112,7 @@ export function CampusMapView({
 
     const script = `window.updateMapData && window.updateMapData(${JSON.stringify(payload)}); true;`;
     webViewRef.current?.injectJavaScript(script);
-  }, [ready, markers, selectedId, userCoords, isDark, interactive, fitSignal, focusRequest]);
+  }, [ready, markers, selectedId, userCoords, isDark, interactive, mapStyle, fitSignal, focusRequest]);
 
   const handleMessage = (event: WebViewMessageEvent) => {
     try {

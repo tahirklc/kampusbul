@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useEngagement } from '../context/EngagementContext';
 import { useTheme } from '../context/ThemeContext';
 import {
   capturePhotoWithCamera,
@@ -25,9 +26,12 @@ import {
   ITEM_CATEGORIES,
   type ItemStatus,
   type ItemType,
+  type LostFoundItem,
   type PickedImage,
 } from '../types/item';
 import { formatCoords } from '../utils/formatters';
+import { CampusMapView } from './CampusMapView';
+import { LocationPickerModal, type PickedMapLocation } from './LocationPickerModal';
 
 export interface ItemFormValues {
   type: ItemType;
@@ -74,6 +78,7 @@ export function ItemForm({
   resetOnSuccess = false,
 }: ItemFormProps) {
   const { colors } = useTheme();
+  const { userCoords } = useEngagement();
   const [type, setType] = useState<ItemType>(initialValues?.type ?? 'lost');
   const [status, setStatus] = useState<ItemStatus>(initialValues?.status ?? 'open');
   const [title, setTitle] = useState(initialValues?.title ?? '');
@@ -93,10 +98,49 @@ export function ItemForm({
   const [removeExistingImage, setRemoveExistingImage] = useState(false);
 
   const [locating, setLocating] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [mapFocusSeq, setMapFocusSeq] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   const previewUri = pickedImage?.uri ?? (!removeExistingImage ? existingImageUrl : null);
   const coordsLabel = formatCoords(latitude, longitude);
+
+  const previewMapItems = useMemo<LostFoundItem[]>(() => {
+    if (latitude == null || longitude == null) return [];
+    return [
+      {
+        id: 'draft-preview',
+        user_id: 'draft',
+        owner_name: '',
+        owner_email: null,
+        type,
+        status,
+        title: title.trim() || 'Seçilen Konum',
+        category,
+        description: '',
+        location_name: locationName || 'Seçilen Konum',
+        latitude,
+        longitude,
+        image_url: null,
+        image_path: null,
+        contact_info: '',
+        is_urgent: isUrgent,
+        reward_note: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      },
+    ];
+  }, [latitude, longitude, type, status, title, category, locationName, isUrgent]);
+
+  const previewFocusRequest = useMemo(() => {
+    if (latitude == null || longitude == null) return null;
+    return {
+      latitude,
+      longitude,
+      zoom: 17,
+      seq: mapFocusSeq,
+    };
+  }, [latitude, longitude, mapFocusSeq]);
 
   const handleCamera = async () => {
     try {
@@ -142,6 +186,7 @@ export function ItemForm({
       setLatitude(loc.latitude);
       setLongitude(loc.longitude);
       setLocationName(loc.label);
+      setMapFocusSeq((n) => n + 1);
     } catch (err) {
       Alert.alert(
         'Konum Alınamadı',
@@ -150,6 +195,14 @@ export function ItemForm({
     } finally {
       setLocating(false);
     }
+  };
+
+  const handleMapPicked = (picked: PickedMapLocation) => {
+    setLatitude(picked.latitude);
+    setLongitude(picked.longitude);
+    setLocationName(picked.label);
+    setMapFocusSeq((n) => n + 1);
+    setPickerOpen(false);
   };
 
   const handleSubmit = async () => {
@@ -388,16 +441,9 @@ export function ItemForm({
           </View>
         </View>
 
-        {/* Konum & GPS */}
+        {/* Konum & Haritadan Seç / GPS */}
         <View style={styles.field}>
-          <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: colors.text }]}>Konum</Text>
-            <Pressable onPress={handleGetLocation} disabled={locating} hitSlop={8}>
-              <Text style={[styles.gpsLink, { color: colors.text }]}>
-                {locating ? 'Konum alınıyor...' : 'GPS ile doldur'}
-              </Text>
-            </Pressable>
-          </View>
+          <Text style={[styles.label, { color: colors.text }]}>Konum</Text>
 
           <TextInput
             style={inputStyle}
@@ -408,23 +454,109 @@ export function ItemForm({
             maxLength={140}
           />
 
-          {coordsLabel ? (
-            <View style={styles.coordsRow}>
-              <Ionicons name="navigate" size={13} color={colors.found} />
-              <Text style={[styles.coordsText, { color: colors.textSecondary }]}>
-                GPS: {coordsLabel}
+          <View style={styles.locationBtnRow}>
+            <Pressable
+              style={[
+                styles.locationActionBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+              onPress={handleGetLocation}
+              disabled={locating}
+            >
+              {locating ? (
+                <ActivityIndicator size="small" color={colors.text} />
+              ) : (
+                <Ionicons name="locate-outline" size={18} color={colors.text} />
+              )}
+              <Text style={[styles.locationActionText, { color: colors.text }]}>
+                {locating ? 'Alınıyor...' : 'GPS ile Al'}
               </Text>
-              <Pressable
-                onPress={() => {
-                  setLatitude(null);
-                  setLongitude(null);
-                }}
-                hitSlop={8}
+            </Pressable>
+
+            <Pressable
+              style={[
+                styles.locationActionBtn,
+                {
+                  backgroundColor: coordsLabel ? colors.primary : colors.surface,
+                  borderColor: coordsLabel ? colors.primary : colors.border,
+                },
+              ]}
+              onPress={() => setPickerOpen(true)}
+            >
+              <Ionicons
+                name="map-outline"
+                size={18}
+                color={coordsLabel ? colors.primaryOnPrimary : colors.text}
+              />
+              <Text
+                style={[
+                  styles.locationActionText,
+                  { color: coordsLabel ? colors.primaryOnPrimary : colors.text },
+                ]}
               >
-                <Text style={[styles.clearCoords, { color: colors.textMuted }]}>Kaldır</Text>
-              </Pressable>
+                {coordsLabel ? 'Haritada Düzenle' : 'Haritadan Seç'}
+              </Text>
+            </Pressable>
+          </View>
+
+          {coordsLabel && latitude != null && longitude != null ? (
+            <View style={styles.mapPreviewBlock}>
+              <View
+                style={[
+                  styles.mapPreviewWrap,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
+              >
+                <CampusMapView
+                  items={previewMapItems}
+                  interactive={false}
+                  focusRequest={previewFocusRequest}
+                />
+                <Pressable
+                  style={StyleSheet.absoluteFill}
+                  onPress={() => setPickerOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Haritadan konumu düzenle"
+                >
+                  <View
+                    style={[
+                      styles.mapPreviewBadge,
+                      { backgroundColor: colors.background, borderColor: colors.border },
+                    ]}
+                  >
+                    <Ionicons
+                      name="pin"
+                      size={12}
+                      color={type === 'found' ? colors.found : colors.lost}
+                    />
+                    <Text style={[styles.mapPreviewBadgeText, { color: colors.text }]}>
+                      Konumu değiştir
+                    </Text>
+                  </View>
+                </Pressable>
+              </View>
+
+              <View style={styles.coordsRow}>
+                <Ionicons name="checkmark-circle" size={14} color={colors.found} />
+                <Text style={[styles.coordsText, { color: colors.textSecondary }]}>
+                  Tam konum: {coordsLabel}
+                </Text>
+                <Pressable
+                  onPress={() => {
+                    setLatitude(null);
+                    setLongitude(null);
+                  }}
+                  hitSlop={8}
+                >
+                  <Text style={[styles.clearCoords, { color: colors.textMuted }]}>Kaldır</Text>
+                </Pressable>
+              </View>
             </View>
-          ) : null}
+          ) : (
+            <Text style={[styles.locationHint, { color: colors.textMuted }]}>
+              Haritadan tam nokta seçerek eşyanın kampüs haritasında görünmesini sağla.
+            </Text>
+          )}
         </View>
 
         {/* Açıklama */}
@@ -509,6 +641,17 @@ export function ItemForm({
           )}
         </Pressable>
       </ScrollView>
+
+      <LocationPickerModal
+        visible={pickerOpen}
+        itemType={type}
+        initialCoords={
+          latitude != null && longitude != null ? { latitude, longitude } : null
+        }
+        userCoords={userCoords}
+        onClose={() => setPickerOpen(false)}
+        onConfirm={handleMapPicked}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -542,21 +685,9 @@ const styles = StyleSheet.create({
   field: {
     marginTop: 18,
   },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
   label: {
     fontSize: 13,
     fontWeight: '700',
-    marginBottom: 8,
-  },
-  gpsLink: {
-    fontSize: 12,
-    fontWeight: '700',
-    textDecorationLine: 'underline',
     marginBottom: 8,
   },
   previewWrap: {
@@ -633,11 +764,62 @@ const styles = StyleSheet.create({
   coordsText: {
     fontSize: 12,
     flex: 1,
+    fontVariant: ['tabular-nums'],
   },
   clearCoords: {
     fontSize: 12,
     fontWeight: '600',
     textDecorationLine: 'underline',
+  },
+  locationBtnRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
+  locationActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    height: 44,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+  },
+  locationActionText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  locationHint: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 8,
+  },
+  mapPreviewBlock: {
+    marginTop: 10,
+  },
+  mapPreviewWrap: {
+    height: 152,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  mapPreviewBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    height: 28,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  mapPreviewBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   toggleRow: {
     marginTop: 22,

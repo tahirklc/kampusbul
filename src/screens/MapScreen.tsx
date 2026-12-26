@@ -25,6 +25,7 @@ import type { MainTabParamList, RootStackParamList } from '../navigation/types';
 import { RADIUS, SPACING } from '../theme/theme';
 import { formatRelativeDate, getCategoryIcon } from '../utils/formatters';
 import { calculateDistanceMeters, formatDistance } from '../utils/geo';
+import type { MapTileStyle } from '../utils/leafletHtml';
 
 type MapNavProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'MapTab'>,
@@ -54,6 +55,7 @@ export function MapScreen() {
   } = useEngagement();
 
   const [filter, setFilter] = useState<MapFilter>('all');
+  const [mapStyle, setMapStyle] = useState<MapTileStyle>('street');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
   const [focusRequest, setFocusRequest] = useState<{
@@ -162,6 +164,22 @@ export function MapScreen() {
 
           <View style={styles.headerActions}>
             <Pressable
+              style={[
+                styles.headerIconBtn,
+                {
+                  backgroundColor: mapStyle === 'satellite' ? colors.primary : colors.surface,
+                },
+              ]}
+              onPress={() => setMapStyle((s) => (s === 'street' ? 'satellite' : 'street'))}
+              hitSlop={6}
+            >
+              <Ionicons
+                name="layers-outline"
+                size={18}
+                color={mapStyle === 'satellite' ? colors.primaryOnPrimary : colors.text}
+              />
+            </Pressable>
+            <Pressable
               style={[styles.headerIconBtn, { backgroundColor: colors.surface }]}
               onPress={() => {
                 refreshItems(true);
@@ -225,6 +243,7 @@ export function MapScreen() {
           selectedId={selectedId}
           userCoords={userCoords}
           interactive
+          mapStyle={mapStyle}
           fitSignal={fitSignal}
           focusRequest={focusRequest}
           onSelectItem={handleSelectItem}
@@ -268,7 +287,7 @@ export function MapScreen() {
                 Haritada gösterilecek ilan yok
               </Text>
               <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                İlan eklerken "GPS ile doldur" seçeneğini kullandığında eşyalar burada görünür.
+                İlan eklerken "GPS ile Al" veya "Haritadan Seç" kullandığında eşyalar burada görünür.
               </Text>
             </View>
             <Pressable

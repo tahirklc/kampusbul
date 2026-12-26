@@ -68,18 +68,11 @@ export async function pickPhotoFromGallery(): Promise<PickedImage | null> {
   };
 }
 
-export async function fetchDeviceLocation(): Promise<CapturedLocation> {
-  const { status } = await Location.requestForegroundPermissionsAsync();
-  if (status !== 'granted') {
-    throw new Error('Konum izni verilmedi. GPS konumunu kullanmak için izin vermeniz gerekiyor.');
-  }
-
-  const position = await Location.getCurrentPositionAsync({
-    accuracy: Location.Accuracy.Balanced,
-  });
-
-  const { latitude, longitude } = position.coords;
-  let label = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+export async function reverseGeocodeCoords(
+  latitude: number,
+  longitude: number
+): Promise<string> {
+  const fallback = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 
   try {
     const places = await Location.reverseGeocodeAsync({ latitude, longitude });
@@ -93,12 +86,38 @@ export async function fetchDeviceLocation(): Promise<CapturedLocation> {
       ].filter((part, idx, arr): part is string => Boolean(part) && arr.indexOf(part) === idx);
 
       if (parts.length > 0) {
-        label = parts.slice(0, 3).join(', ');
+        return parts.slice(0, 3).join(', ');
       }
     }
   } catch {
-    // Reverse geocode may fail offline; fallback to coordinates
+    // Reverse geocode may fail offline or without Google Play geocoder; fallback to coordinates
   }
+
+  return fallback;
+}
+
+export async function fetchCurrentCoordinates(): Promise<{
+  latitude: number;
+  longitude: number;
+}> {
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  if (status !== 'granted') {
+    throw new Error('Konum izni verilmedi. GPS konumunu kullanmak için izin vermeniz gerekiyor.');
+  }
+
+  const position = await Location.getCurrentPositionAsync({
+    accuracy: Location.Accuracy.Balanced,
+  });
+
+  return {
+    latitude: position.coords.latitude,
+    longitude: position.coords.longitude,
+  };
+}
+
+export async function fetchDeviceLocation(): Promise<CapturedLocation> {
+  const { latitude, longitude } = await fetchCurrentCoordinates();
+  const label = await reverseGeocodeCoords(latitude, longitude);
 
   return {
     latitude,
